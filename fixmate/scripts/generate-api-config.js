@@ -25,6 +25,14 @@ if (apiUrl.protocol !== 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes
   process.exit(1);
 }
 
-const output = `window.API_BASE_URL = ${JSON.stringify(apiUrl.origin + apiUrl.pathname.replace(/\/+$/, ''))};\n`;
-fs.writeFileSync(path.join(root, 'client', 'config.js'), output);
+const targetUrl = apiUrl.origin + apiUrl.pathname.replace(/\/+$/, '');
+const configPath = path.join(root, 'client', 'config.js');
+let existing = fs.existsSync(configPath) ? fs.readFileSync(configPath, 'utf8') : '';
+if (existing.includes('const PROD_API_URL')) {
+  existing = existing.replace(/const PROD_API_URL\s*=\s*['"][^'"]*['"];/, `const PROD_API_URL = ${JSON.stringify(targetUrl)};`);
+  fs.writeFileSync(configPath, existing);
+} else {
+  const output = `window.API_BASE_URL = ${JSON.stringify(targetUrl)};\n`;
+  fs.writeFileSync(configPath, output);
+}
 console.log(`Configured Android API base: ${apiUrl.origin}`);

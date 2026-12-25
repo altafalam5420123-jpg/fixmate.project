@@ -27,6 +27,7 @@ const ALLOW_DEMO_TOPUP = process.env.ALLOW_DEMO_TOPUP === '1';
 const sha = (salt, v) => crypto.createHash('sha256').update(salt + v).digest('hex');
 const otpHmac = (key, phone, value) => crypto.createHmac('sha256', key).update(`otp:${phone}:${value}`).digest('hex');
 const same = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const escHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 const hashPassword = (pw) => {
   const salt = crypto.randomBytes(16).toString('hex');
   const derived = crypto.scryptSync(pw, salt, 64).toString('hex');
@@ -206,7 +207,7 @@ function createApp(db = openDb()) {
       if (!token) return next();
       const p = jwt.verify(token, secret);
       const u = await db.queryOne('SELECT * FROM users WHERE id = $1', [p.id]);
-      if (u && p.tokenVersion === u.token_version) req.user = u;
+      if (u && u.account_status !== 'suspended' && p.tokenVersion === u.token_version) req.user = u;
       next();
     } catch {
       next();
@@ -2365,7 +2366,7 @@ function createApp(db = openDb()) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FixMate Invoice ${inv.invoice_number}</title>
+<title>FixMate Invoice ${escHtml(inv.invoice_number)}</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #172B4D; background: #F4F8FC; padding: 24px 16px; }
@@ -2414,8 +2415,8 @@ function createApp(db = openDb()) {
       </div>
       <div style="text-align:right;">
         <h2 style="font-size:20px; font-weight:800; color:#172B4D; margin-bottom:4px;">TAX INVOICE</h2>
-        <div style="font-size:14px; font-weight:700; color:#1677E8;">${inv.invoice_number}</div>
-        <div style="font-size:12px; color:#5E6C84; margin:4px 0 8px;">Date: ${inv.date}</div>
+        <div style="font-size:14px; font-weight:700; color:#1677E8;">${escHtml(inv.invoice_number)}</div>
+        <div style="font-size:12px; color:#5E6C84; margin:4px 0 8px;">Date: ${escHtml(inv.date)}</div>
         <span class="badge ${inv.paid ? 'paid' : 'unpaid'}">${inv.paid ? 'PAID' : 'PAYMENT PENDING'}</span>
       </div>
     </div>
@@ -2423,18 +2424,18 @@ function createApp(db = openDb()) {
     <div class="details-grid">
       <div class="details-col">
         <b>Billed To (Customer):</b>
-        <div>${inv.customer.name}</div>
-        <div>Phone: ${inv.customer.phone}</div>
-        <div>Address: ${inv.customer.address}</div>
+        <div>${escHtml(inv.customer.name)}</div>
+        <div>Phone: ${escHtml(inv.customer.phone)}</div>
+        <div>Address: ${escHtml(inv.customer.address)}</div>
       </div>
       <div class="details-col">
-        <b>Service & Technician Details:</b>
-        <div>Service: ${inv.service.name} (${inv.service.category})</div>
+        <b>Service &amp; Technician Details:</b>
+        <div>Service: ${escHtml(inv.service.name)} (${escHtml(inv.service.category)})</div>
         ${inv.technician ? `
-          <div>Technician: ${inv.technician.name} ${inv.technician.verified ? '(Verified Pro)' : ''}</div>
-          <div>Contact: ${inv.technician.phone}</div>
+          <div>Technician: ${escHtml(inv.technician.name)} ${inv.technician.verified ? '(Verified Pro)' : ''}</div>
+          <div>Contact: ${escHtml(inv.technician.phone)}</div>
         ` : '<div>Technician: FixMate Team</div>'}
-        <div>Payment Mode: <span style="text-transform:capitalize;">${inv.payment_method}</span></div>
+        <div>Payment Mode: <span style="text-transform:capitalize;">${escHtml(inv.payment_method)}</span></div>
       </div>
     </div>
 
@@ -2453,12 +2454,12 @@ function createApp(db = openDb()) {
           <tr>
             <td>${idx + 1}</td>
             <td>
-              <b>${it.title}</b>
-              ${it.note ? `<div style="font-size:11px; color:#16A34A;">${it.note}</div>` : ''}
+              <b>${escHtml(it.title)}</b>
+              ${it.note ? `<div style="font-size:11px; color:#16A34A;">${escHtml(it.note)}</div>` : ''}
             </td>
-            <td class="text-right">${it.qty}</td>
-            <td class="text-right">${it.rate < 0 ? '-' : ''}₹${Math.abs(it.rate)}</td>
-            <td class="text-right"><b>${it.amount < 0 ? '-' : ''}₹${Math.abs(it.amount)}</b></td>
+            <td class="text-right">${Number(it.qty) || 1}</td>
+            <td class="text-right">${it.rate < 0 ? '-' : ''}₹${Math.abs(Number(it.rate) || 0)}</td>
+            <td class="text-right"><b>${it.amount < 0 ? '-' : ''}₹${Math.abs(Number(it.amount) || 0)}</b></td>
           </tr>
         `).join('')}
       </tbody>
@@ -2467,21 +2468,21 @@ function createApp(db = openDb()) {
     <div class="summary">
       <div class="summary-row">
         <span>Subtotal</span>
-        <span>₹${inv.subtotal}</span>
+        <span>₹${Number(inv.subtotal) || 0}</span>
       </div>
       ${inv.discount ? `
         <div class="summary-row" style="color:#16A34A; font-weight:700;">
           <span>Promo Discount</span>
-          <span>-₹${inv.discount}</span>
+          <span>-₹${Number(inv.discount) || 0}</span>
         </div>
       ` : ''}
       <div class="summary-row" style="font-size:12px; color:#5E6C84;">
         <span>Includes GST 18% (CGST 9% + SGST 9%)</span>
-        <span>₹${inv.gst.total_tax}</span>
+        <span>₹${Number(inv.gst.total_tax) || 0}</span>
       </div>
       <div class="summary-row total">
         <span>Final Payable</span>
-        <span>₹${inv.total}</span>
+        <span>₹${Number(inv.total) || 0}</span>
       </div>
     </div>
 
@@ -2491,8 +2492,8 @@ function createApp(db = openDb()) {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
           30-Day FixMate Guarantee Certificate
         </b>
-        <p>${inv.warranty.terms}</p>
-        <div style="font-size:12px; margin-top:6px; font-weight:700; color:#1677E8;">Warranty Valid Till: ${inv.warranty.valid_until}</div>
+        <p>${escHtml(inv.warranty.terms)}</p>
+        <div style="font-size:12px; margin-top:6px; font-weight:700; color:#1677E8;">Warranty Valid Till: ${escHtml(inv.warranty.valid_until)}</div>
       </div>
     ` : ''}
 
