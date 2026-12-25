@@ -499,7 +499,10 @@ async function signedIn(d) {
   if (d.user?.language && typeof setLang === 'function') {
     await setLang(d.user.language, false);
   }
-  try { localStorage.setItem('fm_auth', JSON.stringify({ t: d.token, u: d.user })); } catch (e) {}
+  try {
+    localStorage.setItem('fm_auth', JSON.stringify({ t: d.token, u: d.user }));
+    localStorage.setItem('fm_onboarded', '1');
+  } catch (e) {}
   S.scr = d.user.role === 'worker' ? 'wk' : (d.user.role === 'admin' ? 'adm' : 'home');
   await refresh();
   render();
@@ -3499,10 +3502,13 @@ async function api(m, p, b) {
   if (r.status === 401 && S.token) {
     if (S.scr !== 'splash') out();
     else { S.token = null; S.user = null; try { localStorage.removeItem('fm_auth'); } catch (err) {} }
-    throw new Error('Dobara login karo');
+    const err401 = new Error('Dobara login karo');
+    err401.status = 401;
+    throw err401;
   }
   if (!r.ok) {
     const e = new Error(d.message || (r.status === 503 ? 'Backend service abhi available nahi hai' : r.status >= 500 ? 'Backend error occurred' : `Request fail hui (${r.status})`));
+    e.status = r.status;
     e.data = d;
     throw e;
   }
@@ -3821,32 +3827,39 @@ setInterval(() => {
   const forceReset = urlParams.has('reset') || location.hash === '#login';
   if (forceReset) {
     try { localStorage.removeItem('fm_auth'); localStorage.removeItem('fm_onboarded'); } catch (e) {}
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
   }
 
   // 1. Check local session
   let hasStoredSession = false;
   try {
     const a = JSON.parse(localStorage.getItem('fm_auth') || 'null');
-    if (a && a.t) {
+    if (a && a.t && a.u) {
       S.token = a.t;
       S.user = a.u;
       hasStoredSession = true;
     }
   } catch (e) {}
 
-  // 2. Verify session with backend /api/me
+  // 2. Verify session with backend /api/me (never wipe saved session on network/5xx cold start)
   if (hasStoredSession) {
     try {
       const me = await api('GET', '/me');
       S.user = me.user;
       S.w = me.wallet;
+      try {
+        localStorage.setItem('fm_auth', JSON.stringify({ t: S.token, u: me.user }));
+        localStorage.setItem('fm_onboarded', '1');
+      } catch (err) {}
       if (me.user?.language && typeof setLang === 'function') {
         await setLang(me.user.language, false);
       }
     } catch (e) {
-      S.token = null;
-      S.user = null;
-      try { localStorage.removeItem('fm_auth'); } catch (err) {}
+      if (e && (e.status === 401 || e.status === 403)) {
+        S.token = null;
+        S.user = null;
+        try { localStorage.removeItem('fm_auth'); } catch (err) {}
+      }
     }
   }
 
@@ -3880,7 +3893,7 @@ setInterval(() => {
     try { await refresh(); } catch (e) {}
   }
 
-  // 5. Navigate after smooth Splash duration
+  // 5. Navigate after smooth Splash duration (fast resume if already logged in)
   setTimeout(() => {
     if (S.user) {
       go(S.user.role === 'worker' ? 'wk' : (S.user.role === 'admin' ? 'adm' : 'home'));
@@ -3893,5 +3906,5 @@ setInterval(() => {
         go('login');
       }
     }
-  }, 1800);
+  }, hasStoredSession && S.user ? 350 : 1200);
 })();

@@ -485,7 +485,7 @@ function createApp(db = openDb()) {
       isNew = true;
     }
     await db.query('DELETE FROM otps WHERE phone = $1', [row.phone]);
-    ok(res, { token: jwt.sign({ id: user.id, tokenVersion: user.token_version }, secret, { expiresIn: '7d' }), user: pub(user), isNew });
+    ok(res, { token: jwt.sign({ id: user.id, tokenVersion: user.token_version }, secret, { expiresIn: '30d' }), user: pub(user), isNew });
   }));
 
   app.get('/api/me', auth(), h((req, res) => ok(res, { user: pub(req.user), wallet: req.user.wallet })));
