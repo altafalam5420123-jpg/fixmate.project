@@ -486,11 +486,28 @@ input:focus, select:focus, textarea:focus {
 }
 
 .fm-svc-art {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
   height: 100%;
+}
+
+.fm-svc-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.chip-img {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.45);
 }
 
 .fm-svc-art-ring {
@@ -1187,39 +1204,60 @@ h2 {
    ======================================================== */
 .ai-fab-pill {
   position: fixed;
-  bottom: 78px;
-  right: 16px;
+  bottom: 80px;
+  right: 14px;
   z-index: 950;
+  width: 50px;
+  height: 50px;
+  padding: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 18px 10px 12px;
-  border-radius: 999px;
+  justify-content: center;
+  border-radius: 50%;
   background: var(--grad-hero);
   color: #FFFFFF;
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
-  box-shadow: var(--shadow-pri);
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 13.5px;
-  font-weight: 700;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 8px 22px rgba(22, 119, 232, 0.36);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ai-fab-pill:hover {
+  transform: scale(1.06);
+}
+
+.ai-fab-pill.dragging {
+  cursor: grabbing;
+  transform: scale(1.08);
+  box-shadow: 0 12px 28px rgba(22, 119, 232, 0.48);
 }
 
 .ai-fab-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
 }
 
 .ai-fab-sparkle {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #08A6C1;
+  color: #FFFFFF;
+  border: 1.5px solid #FFFFFF;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
 }
 
 .ai-backdrop {

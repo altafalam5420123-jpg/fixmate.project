@@ -22,6 +22,16 @@
     return isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
   }
 
+  function catChipThumb(cat) {
+    if (cat === 'Sab') return ic('grid', 14);
+    const p = window.FixMateIcons && typeof window.FixMateIcons.fmCatPhoto === 'function'
+      ? window.FixMateIcons.fmCatPhoto(cat)
+      : '';
+    return p
+      ? `<img src="${p}" class="chip-img" alt="" loading="lazy" onerror="this.style.display='none'">`
+      : '';
+  }
+
   // Override grid card click -> opens Service Details first (while pick(i) stays direct to booking)
   window.grid = function (L) {
     if (!L.length) {
@@ -126,7 +136,7 @@
     </div>
     <div class="chips">
       ${['Sab', ...CATS].map((c) => `
-        <button class="chip ${S.cat === c ? 'on' : ''}" onclick="S.cat='${c}';render()">${c}</button>
+        <button class="chip ${S.cat === c ? 'on' : ''}" onclick="S.cat='${c}';render()">${catChipThumb(c)} ${c}</button>
       `).join('')}
     </div>
 
@@ -199,7 +209,7 @@
 
       <div class="chips">
         ${['Sab', ...CATS].map((c) => `
-          <button class="chip ${S.cat === c ? 'on' : ''}" onclick="S.cat='${c}';render()">${c}</button>
+          <button class="chip ${S.cat === c ? 'on' : ''}" onclick="S.cat='${c}';render()">${catChipThumb(c)} ${c}</button>
         `).join('')}
       </div>
 
@@ -257,7 +267,7 @@
 
       <div class="chips">
         ${['Sab', ...CATS].map((c) => `
-          <button class="chip ${S.provCat === c ? 'on' : ''}" onclick="S.provCat='${c}';render()">${c}</button>
+          <button class="chip ${S.provCat === c ? 'on' : ''}" onclick="S.provCat='${c}';render()">${catChipThumb(c)} ${c}</button>
         `).join('')}
       </div>
 

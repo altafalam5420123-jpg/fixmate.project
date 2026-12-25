@@ -114,13 +114,12 @@
     const root = document.createElement('div');
     root.id = 'fixmate-ai-root';
     root.innerHTML = `
-      <!-- Floating Action Pill -->
-      <button id="ai-floating-btn" class="ai-fab-pill" onclick="window.FixMateAI.open('voice')" aria-label="Talk to FixMate AI" title="Talk to FixMate AI">
+      <!-- Compact Movable Circular AI FAB -->
+      <button id="ai-floating-btn" class="ai-fab-pill" type="button" aria-label="Talk to FixMate AI" title="Talk to FixMate AI (Drag to move)">
         <span class="ai-fab-icon">
           ${icon('mic', 20)}
         </span>
-        <span class="ai-fab-text">Talk to FixMate AI</span>
-        <span class="ai-fab-sparkle">${icon('sparkles', 14)}</span>
+        <span class="ai-fab-sparkle">${icon('sparkles', 11)}</span>
       </button>
 
       <!-- Assistant Modal Backdrop -->
@@ -227,8 +226,94 @@
     `;
 
     document.body.appendChild(root);
+    setupDraggableFab();
     setupWaveform();
     renderMessages();
+  }
+
+  function setupDraggableFab() {
+    const btn = document.getElementById('ai-floating-btn');
+    if (!btn) return;
+    const POS_KEY = 'fm_ai_fab_pos';
+
+    const clampPos = (x, y) => {
+      const w = btn.offsetWidth || 50;
+      const h = btn.offsetHeight || 50;
+      const maxX = Math.max(8, window.innerWidth - w - 8);
+      const maxY = Math.max(8, window.innerHeight - h - 8);
+      return {
+        x: Math.min(Math.max(8, x), maxX),
+        y: Math.min(Math.max(8, y), maxY)
+      };
+    };
+
+    const applyPos = (x, y) => {
+      const pos = clampPos(x, y);
+      btn.style.left = pos.x + 'px';
+      btn.style.top = pos.y + 'px';
+      btn.style.right = 'auto';
+      btn.style.bottom = 'auto';
+      return pos;
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+        applyPos(saved.x, saved.y);
+      }
+    } catch (e) {}
+
+    let dragging = false;
+    let moved = false;
+    let startX = 0;
+    let startY = 0;
+    let originX = 0;
+    let originY = 0;
+
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button && e.button !== 0) return;
+      const rect = btn.getBoundingClientRect();
+      dragging = true;
+      moved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      originX = rect.left;
+      originY = rect.top;
+      btn.classList.add('dragging');
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+
+    btn.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) > 6) moved = true;
+      if (moved) {
+        applyPos(originX + dx, originY + dy);
+      }
+    });
+
+    const endDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      btn.classList.remove('dragging');
+      try { btn.releasePointerCapture(e.pointerId); } catch (err) {}
+      if (moved) {
+        const rect = btn.getBoundingClientRect();
+        const savedPos = applyPos(rect.left, rect.top);
+        try { localStorage.setItem(POS_KEY, JSON.stringify(savedPos)); } catch (err) {}
+      } else {
+        openAssistant('voice');
+      }
+    };
+
+    btn.addEventListener('pointerup', endDrag);
+    btn.addEventListener('pointercancel', endDrag);
+    window.addEventListener('resize', () => {
+      if (btn.style.left && btn.style.top) {
+        applyPos(parseFloat(btn.style.left), parseFloat(btn.style.top));
+      }
+    });
   }
 
   function setupWaveform() {
