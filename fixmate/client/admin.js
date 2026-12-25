@@ -130,6 +130,11 @@
           `).join('')}
         </nav>
         <div style="margin-top:auto;padding-top:12px;border-top:1.5px solid var(--bd);display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase">Preview Panels</div>
+          <div class="row" style="gap:6px">
+            <button class="btn sm ghost" style="flex:1;font-size:11px" onclick="switchAdminPreview('home')">${ic('home', 13)} Customer</button>
+            <button class="btn sm ghost" style="flex:1;font-size:11px" onclick="switchAdminPreview('wk')">${ic('tool', 13)} Provider</button>
+          </div>
           <div style="font-size:12px">
             <b>${esc(u.name)}</b>
             <div class="mut">${esc(u.email || u.phone)}</div>
@@ -151,6 +156,12 @@
             </div>
             <div class="ics" style="flex-wrap:wrap;justify-content:flex-end">
               ${langSelectorHtml({ compact: true, onDark: true })}
+              <button class="btn sm ghost" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.28)" onclick="switchAdminPreview('home')" title="Preview Customer Panel">
+                ${ic('home', 14)} Customer View
+              </button>
+              <button class="btn sm ghost" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.28)" onclick="switchAdminPreview('wk')" title="Preview Provider Panel">
+                ${ic('tool', 14)} Provider View
+              </button>
               <button class="ic" onclick="refresh().then(render);toast('${t('adm.refresh')}')" title="${t('adm.refresh')}" aria-label="${t('adm.refresh')}">${ic('refresh', 18)}</button>
               <button class="ic" onclick="theme()" title="Toggle theme" aria-label="Toggle theme">${ic(isDarkTheme() ? 'sun' : 'moon', 18)}</button>
               <button class="btn sm ghost" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.3)" onclick="out()">

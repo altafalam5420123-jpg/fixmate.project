@@ -485,12 +485,32 @@ async function signedIn(d) {
   await refresh();
   render();
   scrollTo(0, 0);
-  if (d.user.role !== 'admin' && chosenRole && chosenRole !== d.user.role) {
+  if (d.user.role === 'admin') {
+    toast('Admin account (' + mk(d.user.phone) + ') se login hua. Customer/Provider dekhne ke liye Console mein Switch Panel ya alag number use karein.');
+  } else if (chosenRole && chosenRole !== d.user.role) {
     toast(`Welcome ${d.user.name}! Aapka account ${d.user.role === 'worker' ? 'Service Provider' : 'Customer'} se registered hai.`);
   } else {
     toast('Welcome, ' + d.user.name);
   }
 }
+
+window.switchAdminPreview = async function (targetScr) {
+  if (!S.user || S.user.role !== 'admin') return;
+  if (targetScr === 'home') {
+    try {
+      const provRes = await api('GET', '/providers').catch(() => null);
+      if (provRes && Array.isArray(provRes.providers)) S.providers = provRes.providers;
+    } catch (e) {}
+    go('home');
+    return;
+  }
+  if (targetScr === 'wk') {
+    S.wkTab = S.wkTab || 'home';
+    go('wk');
+    return;
+  }
+  go('adm');
+};
 
 function out() {
   if (S.lg.timer) clearInterval(S.lg.timer);
@@ -542,8 +562,8 @@ function sr() {
 }
 
 function renderDesktopBar() {
-  if (!S.user || S.user.role === 'admin') return '';
-  const isWk = S.user.role === 'worker';
+  if (!S.user || (S.user.role === 'admin' && S.scr === 'adm')) return '';
+  const isWk = S.scr === 'wk' || (S.user.role === 'worker' && S.scr !== 'home');
   const links = isWk ? [
     { id: 'home', label: t('nav.home'), icon: 'home', active: (S.wkTab || 'home') === 'home', click: "setWkTab('home')" },
     { id: 'requests', label: t('nav.requests'), icon: 'bell', active: S.wkTab === 'requests', click: "setWkTab('requests')", badge: S.B.filter((b) => b.status === 'requested').length },
@@ -563,6 +583,7 @@ function renderDesktopBar() {
       ${links.map((l) => `<button class="fm-desktop-link ${l.active ? 'on' : ''}" onclick="${l.click}">${ic(l.icon, 16)} ${l.label}${l.badge ? ` <span class="badge bad" style="padding:1px 6px;font-size:10px">${l.badge > 9 ? '9+' : l.badge}</span>` : ''}</button>`).join('')}
     </nav>
     <div class="fm-desktop-actions">
+      ${S.user.role === 'admin' ? `<button class="btn sm acc" onclick="switchAdminPreview('adm')">${ic('shield', 14)} Admin Console</button>` : ''}
       ${!isWk ? `<button class="fm-icon-btn" onclick="go('mo')" title="FixMate Wallet (${inr(S.w)})" aria-label="Wallet">${ic('wallet', 18)}</button>` : ''}
       <button class="fm-icon-btn" onclick="theme()" title="Toggle Light/Dark theme" aria-label="Toggle theme">${ic(isDarkTheme() ? 'sun' : 'moon', 18)}</button>
       <button class="btn sm ghost" onclick="out()" title="${t('common.logout')}">${ic('logOut', 15)} ${t('common.logout')}</button>
@@ -3655,9 +3676,22 @@ function render() {
       notif: window.notif,
       adm: window.adm
     };
+    const isAdminPreview = S.user?.role === 'admin' && S.scr !== 'adm';
+    const previewBanner = isAdminPreview ? `
+      <div class="card row" style="margin:0 0 10px;padding:10px 14px;background:var(--pri-soft);border-color:var(--pri);gap:8px;flex-wrap:wrap">
+        <div style="font-size:12px">
+          <b>${ic('shieldCheck', 14)} Admin Preview (${S.scr === 'wk' ? 'Provider UI' : 'Customer UI'})</b>
+          <div class="mut" style="font-size:11px">Account ${esc(mk(S.user.phone))} Founder/Admin hai — full live booking test ke liye Logout karke alag mobile number se login karein.</div>
+        </div>
+        <div class="row" style="gap:6px">
+          <button class="btn sm acc" style="width:auto" onclick="switchAdminPreview('adm')">${ic('layoutDashboard', 14)} Back to Admin</button>
+          <button class="btn sm ghost" style="width:auto;color:var(--bad)" onclick="out()">${ic('logOut', 14)} Logout</button>
+        </div>
+      </div>
+    ` : '';
     const fallbackFn = S.user?.role === 'admin' ? window.adm : (S.user?.role === 'worker' ? window.wk : window.home);
     const viewFn = viewMap[S.scr] || fallbackFn;
-    a.innerHTML = renderDesktopBar() + viewFn() + renderModal();
+    a.innerHTML = renderDesktopBar() + previewBanner + viewFn() + renderModal();
     if (typeof window.afterCustomerRender === 'function') {
       setTimeout(() => window.afterCustomerRender(), 30);
     }
@@ -3669,7 +3703,10 @@ function render() {
     nav.style.display = showNav ? '' : 'none';
     if (showNav) {
       const navDiv = nav.querySelector('div');
-      if (S.user.role === 'admin') {
+      const activeNavRole = S.user.role === 'admin'
+        ? (S.scr === 'adm' ? 'admin' : (S.scr === 'wk' ? 'worker' : 'customer'))
+        : (S.user.role === 'worker' ? 'worker' : 'customer');
+      if (activeNavRole === 'admin') {
         const cur = S.admTab || 'overview';
         navDiv.innerHTML = `
           <button id="adm-overview" onclick="setAdmTab('overview')"><span class="ni" data-i="layoutDashboard"></span>${t('nav.overview')}</button>
@@ -3685,7 +3722,7 @@ function render() {
         $('adm-audit')?.classList.toggle('on', ['audit', 'catalog', 'payments', 'complaints', 'notifications'].includes(cur));
         const pendingV = S.admAnalytics?.pending_provider_verifications || 0;
         if (pendingV) $('adm-techs')?.insertAdjacentHTML('beforeend', `<span class="dot">${pendingV}</span>`);
-      } else if (S.user.role === 'worker') {
+      } else if (activeNavRole === 'worker') {
         const cur = S.wkTab || 'home';
         navDiv.innerHTML = `
           <button id="w-home" onclick="setWkTab('home')"><span class="ni" data-i="home"></span>${t('nav.home')}</button>
