@@ -114,12 +114,23 @@
     const root = document.createElement('div');
     root.id = 'fixmate-ai-root';
     root.innerHTML = `
-      <!-- Compact Movable Circular AI FAB -->
+      <!-- Compact Movable Cute Mascot AI Circle -->
       <button id="ai-floating-btn" class="ai-fab-pill" type="button" aria-label="Talk to FixMate AI" title="Talk to FixMate AI (Drag to move)">
-        <span class="ai-fab-icon">
-          ${icon('mic', 20)}
+        <span class="ai-fab-halo" aria-hidden="true"></span>
+        <span class="ai-fab-icon" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="34" height="34" fill="none">
+            <line x1="20" y1="3" x2="20" y2="8" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="20" cy="3" r="2.2" fill="#7CE8FA"/>
+            <rect x="6" y="8" width="28" height="24" rx="12" fill="#FFFFFF" fill-opacity="0.96"/>
+            <rect x="10" y="13" width="20" height="14" rx="7" fill="#172B4D"/>
+            <circle class="ai-eye" cx="16" cy="19" r="2" fill="#38BDF8"/>
+            <circle class="ai-eye" cx="24" cy="19" r="2" fill="#38BDF8"/>
+            <circle cx="13" cy="22.5" r="1.4" fill="#F472B6" fill-opacity="0.7"/>
+            <circle cx="27" cy="22.5" r="1.4" fill="#F472B6" fill-opacity="0.7"/>
+            <path d="M16.5 22.8 Q20 25.6 23.5 22.8" stroke="#7CE8FA" stroke-width="1.9" stroke-linecap="round" fill="none"/>
+          </svg>
         </span>
-        <span class="ai-fab-sparkle">${icon('sparkles', 11)}</span>
+        <span class="ai-fab-sparkle">${icon('mic', 10)}</span>
       </button>
 
       <!-- Assistant Modal Backdrop -->

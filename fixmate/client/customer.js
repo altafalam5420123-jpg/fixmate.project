@@ -37,17 +37,22 @@
     if (!L.length) {
       return `<div style="grid-column: 1 / -1">${emptyBox('search', 'Service nahi mili', 'Ye service abhi nahi mili. Dusra naam try karo ya category chun lo.')}</div>`;
     }
-    return L.map(([x, i]) => `
+    return L.map(([x, i]) => {
+      const mrp = Math.round(x.p * 1.3 / 10) * 10;
+      const pct = mrp > x.p ? Math.round(((mrp - x.p) / mrp) * 100) : 0;
+      return `
       <button class="sc" onclick="openServiceDetail(${i})">
         <div class="im">
           ${art(i)}
-          <span class="rt">${ic('star', 11, true)} ${x.r || 4.8} (${x.k || '5k+'})</span>
+          <span class="rt">${ic('star', 11, true)} ${x.r || 4.8}</span>
+          ${pct > 0 && x.c !== 'Home Tutor' ? `<span class="sv-save-pill">${pct}% OFF</span>` : ''}
         </div>
         <b>${esc(x.n)}</b>
-        <span class="mut" style="font-size:12px">${esc(x.c)}</span>
-        <span class="pr">${x.c === 'Home Tutor' ? 'Free demo class' : inr(x.p) + ' se <s>' + inr(Math.round(x.p * 1.3 / 10) * 10) + '</s>'}</span>
+        <span class="mut" style="font-size:11.5px">${esc(x.c)} · ${x.k || '5k+'} booked</span>
+        <span class="pr">${x.c === 'Home Tutor' ? 'Free demo class' : inr(x.p) + ' <s>' + inr(mrp) + '</s>'}</span>
       </button>
-    `).join('');
+    `;
+    }).join('');
   };
 
   window.home = function () {
@@ -134,9 +139,9 @@
       <h2 style="margin:0">${t('cust.popular_cats')}</h2>
       <button class="btn sm ghost" style="padding:5px 12px;font-size:12px" onclick="S.svcsTab='services';go('svcs')">${t('cust.view_all')} ${ic('arrowRight', 13)}</button>
     </div>
-    <div class="chips">
+    <div class="chips chips-cute">
       ${['Sab', ...CATS].map((c) => `
-        <button class="chip ${S.cat === c ? 'on' : ''}" onclick="S.cat='${c}';render()">${catChipThumb(c)} ${c}</button>
+        <button class="chip chip-cute ${S.cat === c ? 'on' : ''}" onclick="S.cat='${c}';render()">${catChipThumb(c)} <span>${c === 'Sab' ? 'All' : c}</span></button>
       `).join('')}
     </div>
 
