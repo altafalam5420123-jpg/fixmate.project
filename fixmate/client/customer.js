@@ -113,7 +113,42 @@
       </div>
     ` : ''}
 
-    <div class="trust">${ic('shieldCheck', 18)} <span>${t('cust.trust')}</span></div>
+    <div class="trust">${typeof ic3d === 'function' ? ic3d('trusted', 26) : ic('shieldCheck', 18)} <span>${t('cust.trust')}</span></div>
+
+    <div class="fm-quick-grid" aria-label="Quick shortcuts">
+      <button type="button" class="fm-quick-tile" onclick="S.svcsTab='services';go('svcs')">
+        ${typeof ic3d === 'function' ? ic3d('services', 40) : ic('grid', 22)}
+        <span>${t('nav.services')}</span>
+      </button>
+      <button type="button" class="fm-quick-tile" onclick="go('bk')">
+        ${typeof ic3d === 'function' ? ic3d('book', 40) : ic('calendar', 22)}
+        <span>${t('nav.bookings')}</span>
+      </button>
+      <button type="button" class="fm-quick-tile" onclick="S.svcsTab='providers';loadProviders();go('svcs')">
+        ${typeof ic3d === 'function' ? ic3d('technician', 40) : ic('userCheck', 22)}
+        <span>Technicians</span>
+      </button>
+      <button type="button" class="fm-quick-tile" onclick="${activeBooking ? `openTrackingModal(${activeBooking.id})` : `go('bk')`}">
+        ${typeof ic3d === 'function' ? ic3d('track', 40) : ic('pin', 22)}
+        <span>Track</span>
+      </button>
+      <button type="button" class="fm-quick-tile" onclick="window.FixMateAI&&window.FixMateAI.open('chat')">
+        ${typeof ic3d === 'function' ? ic3d('chat', 40) : ic('messageSquare', 22)}
+        <span>AI Chat</span>
+      </button>
+      <button type="button" class="fm-quick-tile" onclick="go('mo')">
+        ${typeof ic3d === 'function' ? ic3d('payments', 40) : ic('wallet', 22)}
+        <span>Payments</span>
+      </button>
+      <button type="button" class="fm-quick-tile" onclick="S.pfTab='support';go('pf')">
+        ${typeof ic3d === 'function' ? ic3d('support', 40) : ic('phone', 22)}
+        <span>${t('common.support')}</span>
+      </button>
+      <button type="button" class="fm-quick-tile" onclick="go('notif')">
+        ${typeof ic3d === 'function' ? ic3d('notifications', 40) : ic('bell', 22)}
+        <span>${t('nav.notifications')}</span>
+      </button>
+    </div>
 
     <div class="ai-home-banner" onclick="window.FixMateAI&&window.FixMateAI.open('voice')">
       <div class="ai-banner-left">

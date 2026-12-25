@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <defs>
+    <linearGradient id="tileBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F1F5F9"/>
+    </linearGradient>
+    <filter id="ds" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.22"/>
+    </filter>
+    
+    <linearGradient id="pinR" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F87171"/><stop offset="55%" stop-color="#DC2626"/><stop offset="100%" stop-color="#991B1B"/></linearGradient>
+  
+  </defs>
+  <rect x="4" y="4" width="88" height="88" rx="22" fill="url(#tileBg)" stroke="#E2E8F0" stroke-width="1.5"/>
+  
+    <g filter="url(#ds)">
+      <polygon points="18,68 38,58 58,64 78,56 72,76 52,80 34,74" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="1.5"/>
+      <path d="M48 16c12.5 0 21 9.5 21 21 0 15-21 33-21 33S27 52 27 37c0-11.5 8.5-21 21-21z" fill="url(#pinR)"/>
+      <circle cx="48" cy="36" r="7.5" fill="#FFFFFF"/>
+      <ellipse cx="40" cy="27" rx="3.5" ry="5" transform="rotate(20 40 27)" fill="#FFFFFF" fill-opacity="0.35"/>
+    </g>
+  
+</svg>

@@ -108,6 +108,51 @@
     'Home Tutor': { icon: 'grad', color: '#08A6C1', bg: 'rgba(8, 166, 193, 0.12)', photo: 'img/cats/home-tutor.svg' }
   };
 
+  const UI3D_MAP = {
+    home: 'img/ui/home.svg',
+    grid: 'img/ui/services.svg',
+    services: 'img/ui/services.svg',
+    tool: 'img/ui/services.svg',
+    wrench: 'img/ui/services.svg',
+    list: 'img/ui/book.svg',
+    calendar: 'img/ui/book.svg',
+    book: 'img/ui/book.svg',
+    userCheck: 'img/ui/technician.svg',
+    technician: 'img/ui/technician.svg',
+    user: 'img/ui/profile.svg',
+    profile: 'img/ui/profile.svg',
+    pin: 'img/ui/track.svg',
+    map: 'img/ui/track.svg',
+    track: 'img/ui/track.svg',
+    bell: 'img/ui/notifications.svg',
+    notifications: 'img/ui/notifications.svg',
+    messageSquare: 'img/ui/chat.svg',
+    chat: 'img/ui/chat.svg',
+    wallet: 'img/ui/payments.svg',
+    creditCard: 'img/ui/payments.svg',
+    payments: 'img/ui/payments.svg',
+    settings: 'img/ui/settings.svg',
+    phone: 'img/ui/support.svg',
+    support: 'img/ui/support.svg',
+    users: 'img/ui/team.svg',
+    team: 'img/ui/team.svg',
+    shield: 'img/ui/trusted.svg',
+    shieldCheck: 'img/ui/trusted.svg',
+    trusted: 'img/ui/trusted.svg',
+    layoutDashboard: 'img/ui/trusted.svg',
+    star: 'img/ui/ratings.svg',
+    ratings: 'img/ui/ratings.svg',
+    logOut: 'img/ui/logout.svg',
+    logout: 'img/ui/logout.svg'
+  };
+
+  function ic3d(name, sz = 26, extraClass = '') {
+    const src = UI3D_MAP[name];
+    if (!src) return ic(name, sz, false, extraClass);
+    const cls = extraClass ? `fm-3d-ico ${extraClass}` : 'fm-3d-ico';
+    return `<img src="${src}" class="${cls}" width="${sz}" height="${sz}" alt="" loading="lazy" onerror="this.style.display='none'">`;
+  }
+
   function ic(name, sz = 20, filled = false, extraClass = '') {
     const body = LUCIDE_PATHS[name] || LUCIDE_PATHS.dot;
     const fillAttr = filled ? 'currentColor' : 'none';
@@ -116,15 +161,12 @@
   }
 
   function fmLogo(opts = {}) {
-    const size = opts.size || 36;
+    const size = opts.size || 38;
     const onDark = Boolean(opts.onDark);
     const showWordmark = opts.showWordmark !== false;
     const subtitle = opts.subtitle || '';
-    const mark = `<span class="fm-logo-mark" style="width:${size}px;height:${size}px;border-radius:${Math.round(size * 0.28)}px">
-      <svg width="${Math.round(size * 0.62)}" height="${Math.round(size * 0.62)}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M3 10.5L12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 20v-9.5Z" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M14.2 9.2a3.2 3.2 0 0 0-4.4 4.4l-2.6 2.6a1.1 1.1 0 1 0 1.6 1.6l2.6-2.6a3.2 3.2 0 0 0 4.4-4.4l-1.5 1.5-1.6-.4-.4-1.6 1.9-1.1Z" fill="#FFFFFF"/>
-      </svg>
+    const mark = `<span class="fm-logo-mark" style="width:${size}px;height:${size}px;border-radius:${Math.round(size * 0.26)}px;overflow:hidden;padding:0">
+      <img src="img/ui/logo-mark.svg" width="${size}" height="${size}" alt="FixMate" style="width:100%;height:100%;display:block">
     </span>`;
 
     if (!showWordmark) return mark;
@@ -132,6 +174,7 @@
       ${mark}
       <span class="fm-logo-text-wrap">
         <span class="fm-logo-word">Fix<span>Mate</span></span>
+        <svg viewBox="0 0 92 7" width="84" height="6" fill="none" aria-hidden="true" style="margin-top:1px"><path d="M2 5.5Q44 0.5 90 4" stroke="#F97316" stroke-width="2.4" stroke-linecap="round"/></svg>
         ${subtitle ? `<span class="fm-logo-sub">${subtitle}</span>` : ''}
       </span>
     </span>`;
@@ -180,7 +223,9 @@
 
   window.FixMateIcons = {
     PATHS: LUCIDE_PATHS,
+    UI3D_MAP,
     ic,
+    ic3d,
     fmLogo,
     fmCategoryMeta,
     fmCatPhoto,
@@ -189,5 +234,6 @@
     fmSkeleton
   };
   window.ic = ic;
+  window.ic3d = ic3d;
   window.fmLogo = fmLogo;
 })();

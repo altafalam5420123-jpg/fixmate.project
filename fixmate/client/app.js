@@ -326,12 +326,12 @@ function login() {
       <div style="font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:8px">${t('auth.select_panel')}</div>
       <div class="auth-role-grid" role="radiogroup" aria-label="${t('auth.select_panel')}">
         <button type="button" class="auth-role-card ${roleChoice === 'customer' ? 'on' : ''}" onclick="setLoginRole('customer')">
-          <span class="auth-role-ico">${ic('home', 22)}</span>
+          <span class="auth-role-ico">${typeof ic3d === 'function' ? ic3d('home', 38) : ic('home', 22)}</span>
           <b>${t('auth.panel_customer_title')}</b>
           <span>${t('auth.panel_customer_desc')}</span>
         </button>
         <button type="button" class="auth-role-card ${roleChoice === 'worker' ? 'on' : ''}" onclick="setLoginRole('worker')">
-          <span class="auth-role-ico">${ic('tool', 22)}</span>
+          <span class="auth-role-ico">${typeof ic3d === 'function' ? ic3d('technician', 38) : ic('tool', 22)}</span>
           <b>${t('auth.panel_worker_title')}</b>
           <span>${t('auth.panel_worker_desc')}</span>
         </button>
@@ -599,7 +599,7 @@ function renderDesktopBar() {
   return `<header class="fm-desktop-bar">
     <div>${fmLogo({ size: 34, subtitle: isWk ? t('auth.panel_worker_title') : t('auth.panel_customer_title') })}</div>
     <nav class="fm-desktop-links" aria-label="Desktop navigation">
-      ${links.map((l) => `<button class="fm-desktop-link ${l.active ? 'on' : ''}" onclick="${l.click}">${ic(l.icon, 16)} ${l.label}${l.badge ? ` <span class="badge bad" style="padding:1px 6px;font-size:10px">${l.badge > 9 ? '9+' : l.badge}</span>` : ''}</button>`).join('')}
+      ${links.map((l) => `<button class="fm-desktop-link ${l.active ? 'on' : ''}" onclick="${l.click}">${typeof ic3d === 'function' ? ic3d(l.icon, 20) : ic(l.icon, 16)} ${l.label}${l.badge ? ` <span class="badge bad" style="padding:1px 6px;font-size:10px">${l.badge > 9 ? '9+' : l.badge}</span>` : ''}</button>`).join('')}
     </nav>
     <div class="fm-desktop-actions">
       ${S.user.role === 'admin' ? `<button class="btn sm acc" onclick="switchAdminPreview('adm')">${ic('shield', 14)} Admin Console</button>` : ''}
@@ -3777,8 +3777,10 @@ function render() {
     }
   }
 
-  // Populate all Lucide SVG icons across DOM
-  document.querySelectorAll('.ni').forEach((e) => e.innerHTML = ic(e.dataset.i, 21));
+  // Populate 3D icon tiles across bottom nav
+  document.querySelectorAll('.ni').forEach((e) => {
+    e.innerHTML = typeof ic3d === 'function' ? ic3d(e.dataset.i, 24) : ic(e.dataset.i, 21);
+  });
 }
 
 let _lastHash = '';
