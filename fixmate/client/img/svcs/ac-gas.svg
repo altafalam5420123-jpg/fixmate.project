@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 180" width="280" height="180">
+  <defs>
+    <linearGradient id="sbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#DCEBFA"/>
+      <stop offset="100%" stop-color="#B9D6F8"/>
+    </linearGradient>
+    <filter id="sd" x="-15%" y="-15%" width="135%" height="145%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#0F2557" flood-opacity="0.16"/>
+    </filter>
+    
+    <linearGradient id="cyl" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#38BDF8"/><stop offset="45%" stop-color="#0284C7"/><stop offset="100%" stop-color="#0369A1"/></linearGradient>
+  
+  </defs>
+  <rect width="280" height="180" rx="18" fill="url(#sbg)"/>
+  <ellipse cx="140" cy="162" rx="88" ry="12" fill="#0F2557" fill-opacity="0.07"/>
+  
+    <g filter="url(#sd)">
+      <rect x="108" y="70" width="76" height="88" rx="22" fill="url(#cyl)"/>
+      <rect x="128" y="56" width="36" height="16" rx="5" fill="#0369A1"/>
+      <rect x="142" y="44" width="8" height="14" fill="#64748B"/>
+      <!-- Dual Gauges -->
+      <path d="M108 38h74" stroke="#475569" stroke-width="5"/>
+      <circle cx="114" cy="34" r="16" fill="#2563EB" stroke="#FFFFFF" stroke-width="2"/>
+      <circle cx="114" cy="34" r="11" fill="#FFFFFF"/>
+      <path d="M114 34l6-5" stroke="#0F172A" stroke-width="2"/>
+      <circle cx="172" cy="34" r="16" fill="#DC2626" stroke="#FFFFFF" stroke-width="2"/>
+      <circle cx="172" cy="34" r="11" fill="#FFFFFF"/>
+      <path d="M172 34l-5-6" stroke="#0F172A" stroke-width="2"/>
+      <path d="M108 110c-28 0-30 40-10 46" stroke="#2563EB" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+    </g>
+  
+</svg>

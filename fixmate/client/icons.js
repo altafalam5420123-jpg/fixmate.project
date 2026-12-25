@@ -180,6 +180,23 @@
     </span>`;
   }
 
+  const SERVICE_ART_RULES = [
+    [/switch|socket/i, 'img/svcs/switch-socket.svg'],
+    [/fan/i, 'img/svcs/ceiling-fan.svg'],
+    [/inverter|wiring/i, 'img/svcs/inverter-wiring.svg'],
+    [/tap|leakage/i, 'img/svcs/tap-leakage.svg'],
+    [/bathroom|fitting|sink|basin/i, 'img/svcs/bathroom-fitting.svg'],
+    [/water tank|tank cleaning/i, 'img/svcs/water-tank.svg'],
+    [/gas refill|gas charge/i, 'img/svcs/ac-gas.svg'],
+    [/split ac|ac service|window ac/i, 'img/svcs/split-ac.svg'],
+    [/wall mount/i, 'img/svcs/tv-wall-mount.svg'],
+    [/tv diagnosis|tv repair/i, 'img/svcs/tv-diagnosis.svg'],
+    [/bike|scooter/i, 'img/svcs/bike-service.svg'],
+    [/car/i, 'img/svcs/car-checkup.svg'],
+    [/maths|science|class/i, 'img/svcs/tutor-maths.svg'],
+    [/coding|english/i, 'img/svcs/tutor-coding.svg']
+  ];
+
   function fmCategoryMeta(cat) {
     return CATEGORY_META[cat] || { icon: 'tool', color: '#1677E8', bg: 'rgba(22, 119, 232, 0.12)', photo: 'img/cats/general-maintenance.svg' };
   }
@@ -188,10 +205,18 @@
     return fmCategoryMeta(cat).photo || 'img/cats/general-maintenance.svg';
   }
 
+  function fmServicePhoto(cat, title) {
+    const tStr = String(title || '');
+    for (const [re, path] of SERVICE_ART_RULES) {
+      if (re.test(tStr)) return path;
+    }
+    return fmCatPhoto(cat);
+  }
+
   function fmServiceArt(cat, title, size = 44) {
     const m = fmCategoryMeta(cat);
     const safeAlt = String(title || cat || 'Service').replace(/"/g, '&quot;');
-    const photo = fmCatPhoto(cat);
+    const photo = fmServicePhoto(cat, title);
     return `<div class="fm-svc-art" aria-label="${safeAlt}">
       <img src="${photo}" class="fm-svc-photo" alt="${safeAlt}" loading="lazy" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex'">
       <div class="fm-svc-art-ring" style="display:none;background:${m.bg};color:${m.color}">
@@ -229,6 +254,7 @@
     fmLogo,
     fmCategoryMeta,
     fmCatPhoto,
+    fmServicePhoto,
     fmServiceArt,
     fmEmptyState,
     fmSkeleton

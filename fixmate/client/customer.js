@@ -59,24 +59,23 @@
     const activeBooking = S.B.find((b) => !b.paid && b.status !== 'cancelled');
     const topProviders = (S.providers || []).slice(0, 4);
 
-    return `<div class="hd">
-      <div class="row">
-        ${fmLogo({ size: 34, onDark: true })}
-        <div class="ics">
-          <button class="ic" onclick="go('notif')" title="Notifications" aria-label="Notifications">
-            ${ic('bell', 18)}
+    return `<div class="hd-showcase">
+      <div class="hd-showcase-top">
+        ${fmLogo({ size: 34 })}
+        <div class="hd-showcase-right">
+          <div class="search-input-wrap hd-search-pill">
+            <span class="ico-search">${ic('search', 16)}</span>
+            <input id="q" placeholder="${t('cust.search_ph')}" value="${esc(S.q)}" oninput="S.q=this.value;sr()">
+          </div>
+          <button class="loc-pill" onclick="openAddressModal()" title="Change service address">
+            ${ic('pin', 14)} <span>${esc((S.ad || CITY).split(',')[0].slice(0, 18))}</span> ${ic('chevronDown', 13)}
+          </button>
+          <button class="ic-soft" onclick="go('notif')" title="Notifications" aria-label="Notifications">
+            ${ic('bell', 17)}
             ${S.unreadNotifications > 0 ? `<span class="notif-dot">${S.unreadNotifications > 9 ? '9+' : S.unreadNotifications}</span>` : ''}
           </button>
-          <button class="ic" onclick="go('pf')" title="Profile & Settings" aria-label="Profile">${ic('user', 18)}</button>
-          <button class="ic" onclick="theme()" title="Toggle Light/Dark theme" aria-label="Toggle theme">${ic(isDarkTheme() ? 'sun' : 'moon', 18)}</button>
+          <button class="ic-soft" onclick="theme()" title="Toggle Light/Dark theme" aria-label="Toggle theme">${ic(isDarkTheme() ? 'sun' : 'moon', 17)}</button>
         </div>
-      </div>
-      <button class="loc" onclick="openAddressModal()" title="Change service address">
-        ${ic('pin', 14)} <span>${esc(S.ad || CITY + ', Jharkhand')}</span> ${ic('chevronDown', 14)}
-      </button>
-      <div class="search-input-wrap">
-        <span class="ico-search">${ic('search', 18)}</span>
-        <input id="q" placeholder="${t('cust.search_ph')}" value="${esc(S.q)}" oninput="S.q=this.value;sr()">
       </div>
     </div>
 
@@ -91,30 +90,18 @@
       </div>
     ` : ''}
 
-    <div class="emergency-strip" onclick="toggleEmergency()">
-      <div>
-        <b>${ic('alertTriangle', 16)} ${S.emergency ? t('cust.emergency_on') : t('cust.emergency_off')}</b>
-        <span>${S.emergency ? t('cust.emergency_sub_on') : t('cust.emergency_sub_off')}</span>
-      </div>
-      <span class="badge" style="background:#FFFFFF;color:#DC2626;font-weight:800">${S.emergency ? 'Normal' : 'Priority'}</span>
+    <div class="chips chips-cute chips-showcase">
+      ${['Sab', ...CATS].map((c) => `
+        <button class="chip chip-cute ${S.cat === c ? 'on' : ''}" onclick="S.cat='${c}';render()">${catChipThumb(c)} <span>${c === 'Sab' ? 'All' : c}</span></button>
+      `).join('')}
     </div>
 
-    ${S.coupons.length ? `
-      <div class="coupons-strip">
-        ${S.coupons.map((c) => `
-          <div class="coupon-pill" onclick="copyCoupon('${esc(c.code)}')" title="Click to copy coupon">
-            ${ic('tag', 15)}
-            <div>
-              <b>${esc(c.code)}</b>
-              <span style="font-size:11px;color:var(--ink);opacity:0.85;margin-left:4px">${esc(c.title)}</span>
-            </div>
-          </div>
-        `).join('')}
-      </div>
-    ` : ''}
+    <div id="gr" class="grid">${S.catalogLoading ? window.FixMateIcons?.fmSkeleton('cards', 4) || '' : grid(fl())}</div>
 
-    <div class="trust">${typeof ic3d === 'function' ? ic3d('trusted', 26) : ic('shieldCheck', 18)} <span>${t('cust.trust')}</span></div>
-
+    <div class="row" style="margin:20px 0 10px">
+      <h2 style="margin:0">Quick Access</h2>
+      <button class="btn sm ghost" style="padding:5px 12px;font-size:12px" onclick="S.svcsTab='services';go('svcs')">${t('cust.view_all')} ${ic('arrowRight', 13)}</button>
+    </div>
     <div class="fm-quick-grid" aria-label="Quick shortcuts">
       <button type="button" class="fm-quick-tile" onclick="S.svcsTab='services';go('svcs')">
         ${typeof ic3d === 'function' ? ic3d('services', 40) : ic('grid', 22)}
@@ -150,6 +137,30 @@
       </button>
     </div>
 
+    <div class="emergency-strip" onclick="toggleEmergency()">
+      <div>
+        <b>${ic('alertTriangle', 16)} ${S.emergency ? t('cust.emergency_on') : t('cust.emergency_off')}</b>
+        <span>${S.emergency ? t('cust.emergency_sub_on') : t('cust.emergency_sub_off')}</span>
+      </div>
+      <span class="badge" style="background:#FFFFFF;color:#DC2626;font-weight:800">${S.emergency ? 'Normal' : 'Priority'}</span>
+    </div>
+
+    ${S.coupons.length ? `
+      <div class="coupons-strip">
+        ${S.coupons.map((c) => `
+          <div class="coupon-pill" onclick="copyCoupon('${esc(c.code)}')" title="Click to copy coupon">
+            ${ic('tag', 15)}
+            <div>
+              <b>${esc(c.code)}</b>
+              <span style="font-size:11px;color:var(--ink);opacity:0.85;margin-left:4px">${esc(c.title)}</span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    ` : ''}
+
+    <div class="trust">${typeof ic3d === 'function' ? ic3d('trusted', 26) : ic('shieldCheck', 18)} <span>${t('cust.trust')}</span></div>
+
     <div class="ai-home-banner" onclick="window.FixMateAI&&window.FixMateAI.open('voice')">
       <div class="ai-banner-left">
         <div class="ai-banner-badge">${ic('sparkles', 13)} AI Voice & Chat Assistant</div>
@@ -169,18 +180,6 @@
       </div>
       <div id="dg"></div>
     </div>
-
-    <div class="row" style="margin:18px 0 8px">
-      <h2 style="margin:0">${t('cust.popular_cats')}</h2>
-      <button class="btn sm ghost" style="padding:5px 12px;font-size:12px" onclick="S.svcsTab='services';go('svcs')">${t('cust.view_all')} ${ic('arrowRight', 13)}</button>
-    </div>
-    <div class="chips chips-cute">
-      ${['Sab', ...CATS].map((c) => `
-        <button class="chip chip-cute ${S.cat === c ? 'on' : ''}" onclick="S.cat='${c}';render()">${catChipThumb(c)} <span>${c === 'Sab' ? 'All' : c}</span></button>
-      `).join('')}
-    </div>
-
-    <div id="gr" class="grid">${S.catalogLoading ? window.FixMateIcons?.fmSkeleton('cards', 4) || '' : grid(fl())}</div>
 
     ${topProviders.length ? `
       <div class="row" style="margin:22px 0 10px">
