@@ -1,36 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" width="240" height="180">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#EDE9FE"/>
-      <stop offset="100%" stop-color="#C4B5FD"/>
-    </linearGradient>
-    <filter id="sh" x="-15%" y="-15%" width="130%" height="140%">
-      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#172B4D" flood-opacity="0.14"/>
-    </filter>
-  </defs>
-  <rect width="240" height="180" rx="20" fill="url(#bg)"/>
-  <circle cx="42" cy="34" r="24" fill="#FFFFFF" fill-opacity="0.35"/>
-  <circle cx="204" cy="144" r="34" fill="#FFFFFF" fill-opacity="0.28"/>
-  <circle cx="194" cy="30" r="5" fill="#FFFFFF" fill-opacity="0.7"/>
-  <circle cx="30" cy="140" r="4" fill="#FFFFFF" fill-opacity="0.6"/>
-  <path d="M206 54l2.5 5 5 2.5-5 2.5-2.5 5-2.5-5-5-2.5 5-2.5z" fill="#FFFFFF" fill-opacity="0.85"/>
-  <path d="M36 62l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#FFFFFF" fill-opacity="0.75"/>
-  
-    <g filter="url(#sh)">
-      <rect x="56" y="64" width="128" height="84" rx="18" fill="#FFFFFF" stroke="#7C3AED" stroke-width="3"/>
-      <line x1="120" y1="64" x2="120" y2="148" stroke="#DDD6FE" stroke-width="3"/>
-      <path d="M56 54l64-24 64 24-64 22z" fill="#7C3AED" stroke="#5B21B6" stroke-width="2.5" stroke-linejoin="round"/>
-      <circle cx="120" cy="52" r="4" fill="#FDE047"/>
-      
-  <circle cx="109" cy="108" r="3.4" fill="#4C1D95"/>
-  <circle cx="108" cy="106.8" r="1.1" fill="#FFFFFF"/>
-  <circle cx="131" cy="108" r="3.4" fill="#4C1D95"/>
-  <circle cx="130" cy="106.8" r="1.1" fill="#FFFFFF"/>
-  <ellipse cx="104" cy="113" rx="4" ry="2.3" fill="#FB7185" fill-opacity="0.55"/>
-  <ellipse cx="136" cy="113" rx="4" ry="2.3" fill="#FB7185" fill-opacity="0.55"/>
-  <path d="M115 113.5 Q120 118.5 125 113.5" stroke="#4C1D95" stroke-width="2.4" stroke-linecap="round" fill="none"/>
-
-    </g>
-    <path d="M180 62l14 14-6 6-14-14z" fill="#F59E0B"/>
-  
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <circle cx="32" cy="32" r="30" fill="#E8F1FD" stroke="#BFDBFE" stroke-width="2"/>
+  <path d="M16 28l16-8 16 8-16 8z" fill="#1E3A8A"/><path d="M22 33v8c0 3 4 5 10 5s10-2 10-5v-8" stroke="#1E3A8A" stroke-width="2.5" fill="none"/>
 </svg>

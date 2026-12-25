@@ -185,7 +185,7 @@
     [/fan/i, 'img/svcs/ceiling-fan.svg'],
     [/inverter|wiring/i, 'img/svcs/inverter-wiring.svg'],
     [/tap|leakage/i, 'img/svcs/tap-leakage.svg'],
-    [/bathroom|fitting|sink|basin/i, 'img/svcs/bathroom-fitting.svg'],
+    [/bathroom fitting|sink|basin/i, 'img/svcs/bathroom-fitting.svg'],
     [/water tank|tank cleaning/i, 'img/svcs/water-tank.svg'],
     [/gas refill|gas charge/i, 'img/svcs/ac-gas.svg'],
     [/split ac|ac service|window ac/i, 'img/svcs/split-ac.svg'],
@@ -194,7 +194,23 @@
     [/bike|scooter/i, 'img/svcs/bike-service.svg'],
     [/car/i, 'img/svcs/car-checkup.svg'],
     [/maths|science|class/i, 'img/svcs/tutor-maths.svg'],
-    [/coding|english/i, 'img/svcs/tutor-coding.svg']
+    [/coding|english/i, 'img/svcs/tutor-coding.svg'],
+    [/spin|motor/i, 'img/svcs/washing-motor.svg'],
+    [/washing machine/i, 'img/svcs/washing-checkup.svg'],
+    [/double door|frost free/i, 'img/svcs/fridge-double.svg'],
+    [/single door|fridge/i, 'img/svcs/fridge-single.svg'],
+    [/complete filter/i, 'img/svcs/ro-filters.svg'],
+    [/ro general|water purifier/i, 'img/svcs/ro-service.svg'],
+    [/microwave/i, 'img/svcs/microwave-repair.svg'],
+    [/door lock|handle/i, 'img/svcs/door-lock.svg'],
+    [/furniture|bed/i, 'img/svcs/furniture-repair.svg'],
+    [/bathroom deep cleaning/i, 'img/svcs/bathroom-cleaning.svg'],
+    [/house deep cleaning/i, 'img/svcs/house-cleaning.svg'],
+    [/pest/i, 'img/svcs/pest-control.svg'],
+    [/painting|touch-up/i, 'img/svcs/wall-painting.svg'],
+    [/geyser/i, 'img/svcs/geyser-install.svg'],
+    [/chimney/i, 'img/svcs/chimney-install.svg'],
+    [/minor repairs|drill|latch/i, 'img/svcs/minor-repairs.svg']
   ];
 
   function fmCategoryMeta(cat) {
