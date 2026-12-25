@@ -340,7 +340,7 @@ function login() {
       <h2 style="margin-top:16px">${roleChoice === 'worker' ? t('auth.login_worker') : t('auth.login_customer')}</h2>
       <div class="row">
         <span class="badge" style="padding:13px 14px;font-size:14px">+91</span>
-        <input id="ph" type="tel" inputmode="numeric" maxlength="10" placeholder="${t('auth.phone_placeholder')}" value="${esc(L.ph)}" style="margin:0">
+        <input id="ph" type="tel" inputmode="numeric" maxlength="10" placeholder="${t('auth.phone_placeholder')}" value="${esc(L.ph)}" oninput="S.lg.ph=this.value.replace(/\\D/g,'')" onkeydown="if(event.key==='Enter')sendOtp()" style="margin:0">
       </div>
       <div class="mut" style="margin:10px 0 16px;display:flex;align-items:center;gap:6px">${ic('lock', 14)} ${t('auth.otp_note')}</div>
       <button class="btn acc" onclick="sendOtp()">${ic('send', 16)} ${roleChoice === 'worker' ? t('auth.send_otp_worker') : t('auth.send_otp_customer')}</button>
@@ -361,7 +361,7 @@ function login() {
       <h2 style="font-size:22px;margin-top:0">${t('auth.otp_title')}</h2>
       <div class="mut">${t('auth.otp_sent_to', { phone: mk(L.ph) })}</div>
       <div class="fm-alert info" style="margin-top:14px">${ic('key', 16)} <div>${L.dev ? `${t('auth.demo_otp')}: <b style="color:var(--pri);font-size:17px">${esc(L.dev)}</b>` : t('auth.sms_otp')}</div></div>
-      <input id="otp" type="tel" inputmode="numeric" maxlength="6" placeholder="------" style="margin:8px 0 14px;text-align:center;font-size:28px;letter-spacing:10px;font-weight:800">
+      <input id="otp" type="tel" inputmode="numeric" maxlength="6" placeholder="------" value="${esc(L.v || '')}" oninput="S.lg.v=this.value.replace(/\\D/g,'')" onkeydown="if(event.key==='Enter')verOtp()" style="margin:8px 0 14px;text-align:center;font-size:28px;letter-spacing:10px;font-weight:800">
       <button class="btn acc" onclick="verOtp()">${ic('checkCircle', 16)} ${t('auth.verify')}</button>
       <button id="resend-btn" class="btn ghost" style="margin-top:10px;${cd ? 'opacity:0.6;cursor:not-allowed' : ''}" ${cd ? 'disabled' : ''} onclick="sendOtp(1)">${ic('refresh', 15)} ${cd ? t('auth.resend_wait', { sec: L.cooldown }) : t('auth.resend')}</button>
     </div>`;
@@ -373,7 +373,7 @@ function login() {
   <h2 style="font-size:22px;margin-top:0">${roleChoice === 'worker' ? t('auth.signup_worker_title') : t('auth.signup_customer_title')}</h2>
   <div class="mut" style="margin-bottom:14px">${t('auth.signup_sub')}</div>
   <label for="nm" style="font-weight:700;font-size:13.5px">${t('auth.full_name')}</label>
-  <input id="nm" placeholder="${t('auth.full_name_ph')}" style="margin-top:6px;margin-bottom:12px">
+  <input id="nm" placeholder="${t('auth.full_name_ph')}" value="${esc(L.nm || '')}" oninput="S.lg.nm=this.value" onkeydown="if(event.key==='Enter')fin2('${roleChoice}')" style="margin-top:6px;margin-bottom:12px">
   ${roleChoice === 'worker' ? `
     <label for="sk" style="font-weight:700;font-size:13.5px">${t('auth.primary_skill')}</label>
     <select id="sk" style="margin-top:6px;margin-bottom:14px">${CATS.map((c) => `<option>${c}</option>`).join('')}</select>
@@ -443,9 +443,10 @@ function verOtp() {
     toast(t('val.otp'));
     return;
   }
+  const intendedRole = L.intendedRole === 'worker' ? 'worker' : 'customer';
   act(async () => {
     try {
-      await signedIn(await api('POST', '/auth/otp/verify', { phone: L.ph, otp: v }));
+      await signedIn(await api('POST', '/auth/otp/verify', { phone: L.ph, otp: v, intendedRole }));
     } catch (e) {
       if (e.data && e.data.needsProfile) {
         L.step = 2;
@@ -456,6 +457,24 @@ function verOtp() {
     }
   });
 }
+
+window.switchMyPanel = function (nextRole) {
+  act(async () => {
+    const res = await api('POST', '/me/switch-panel', { role: nextRole });
+    if (res && res.user) {
+      S.user = res.user;
+      try {
+        const stored = JSON.parse(localStorage.getItem('fm_auth') || '{}');
+        stored.u = res.user;
+        localStorage.setItem('fm_auth', JSON.stringify(stored));
+      } catch (e) {}
+      S.scr = res.user.role === 'worker' ? 'wk' : 'home';
+      await refresh();
+      render();
+      toast(res.user.role === 'worker' ? 'Switched to Service Provider Panel' : 'Switched to Customer Panel');
+    }
+  });
+};
 
 function fin2(role) {
   const n = $('nm').value.trim();

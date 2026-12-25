@@ -1183,7 +1183,10 @@
         `).join('') : emptyBox('alert', 'No support tickets', 'Need help with a booking or payment? Tap "New Ticket" above.')}
       ` : ''}
 
-      <button class="btn acc" style="margin-top:16px" onclick="out()">${ic('logOut', 16)} ${t('common.logout')}</button>
+      ${S.user?.role !== 'admin' ? `
+        <button class="btn ghost" style="margin-top:16px;width:100%" onclick="switchMyPanel('worker')">${ic('tool', 16)} Switch to Service Provider Panel</button>
+      ` : ''}
+      <button class="btn acc" style="margin-top:10px" onclick="out()">${ic('logOut', 16)} ${t('common.logout')}</button>
     </div>`;
   };
 })();

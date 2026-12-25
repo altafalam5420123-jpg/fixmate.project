@@ -90,22 +90,22 @@
   };
 
   const CATEGORY_META = {
-    'Electrician': { icon: 'zap', color: '#1677E8', bg: 'rgba(22, 119, 232, 0.12)', photo: 'img/cats/electrician.jpg' },
-    'Plumber': { icon: 'droplet', color: '#08A6C1', bg: 'rgba(8, 166, 193, 0.12)', photo: 'img/cats/plumber.jpg' },
-    'AC Repair': { icon: 'snow', color: '#0284C7', bg: 'rgba(2, 132, 199, 0.12)', photo: 'img/cats/ac-repair.jpg' },
-    'TV Repair': { icon: 'tv', color: '#1D4ED8', bg: 'rgba(29, 78, 216, 0.12)', photo: 'img/cats/tv-repair.jpg' },
-    'Washing Machine': { icon: 'disc', color: '#0891B2', bg: 'rgba(8, 145, 178, 0.12)', photo: 'img/cats/washing-machine.jpg' },
-    'Refrigerator': { icon: 'box', color: '#2563EB', bg: 'rgba(37, 99, 235, 0.12)', photo: 'img/cats/refrigerator.jpg' },
-    'RO & Water Purifier': { icon: 'filter', color: '#06B6D4', bg: 'rgba(6, 182, 212, 0.12)', photo: 'img/cats/ro-purifier.jpg' },
-    'Microwave': { icon: 'tv', color: '#0F56B3', bg: 'rgba(15, 86, 179, 0.12)', photo: 'img/cats/microwave.jpg' },
-    'Carpenter': { icon: 'tool', color: '#0E7490', bg: 'rgba(14, 116, 144, 0.12)', photo: 'img/cats/carpenter.jpg' },
-    'Home Cleaning': { icon: 'sparkles', color: '#1677E8', bg: 'rgba(22, 119, 232, 0.12)', photo: 'img/cats/home-cleaning.jpg' },
-    'Pest Control': { icon: 'shieldCheck', color: '#16A34A', bg: 'rgba(22, 163, 74, 0.12)', photo: 'img/cats/pest-control.jpg' },
-    'Painting': { icon: 'brush', color: '#08A6C1', bg: 'rgba(8, 166, 193, 0.12)', photo: 'img/cats/painting.jpg' },
-    'Appliance Installation': { icon: 'plug', color: '#1677E8', bg: 'rgba(22, 119, 232, 0.12)', photo: 'img/cats/appliance-installation.jpg' },
-    'General Home Maintenance': { icon: 'home', color: '#172B4D', bg: 'rgba(23, 43, 77, 0.09)', photo: 'img/cats/general-maintenance.jpg' },
-    'Mechanic': { icon: 'bike', color: '#0F56B3', bg: 'rgba(15, 86, 179, 0.12)', photo: 'img/cats/mechanic.jpg' },
-    'Home Tutor': { icon: 'grad', color: '#08A6C1', bg: 'rgba(8, 166, 193, 0.12)', photo: 'img/cats/home-tutor.jpg' }
+    'Electrician': { icon: 'zap', color: '#1677E8', bg: 'rgba(22, 119, 232, 0.12)', photo: 'img/cats/electrician.svg' },
+    'Plumber': { icon: 'droplet', color: '#08A6C1', bg: 'rgba(8, 166, 193, 0.12)', photo: 'img/cats/plumber.svg' },
+    'AC Repair': { icon: 'snow', color: '#0284C7', bg: 'rgba(2, 132, 199, 0.12)', photo: 'img/cats/ac-repair.svg' },
+    'TV Repair': { icon: 'tv', color: '#1D4ED8', bg: 'rgba(29, 78, 216, 0.12)', photo: 'img/cats/tv-repair.svg' },
+    'Washing Machine': { icon: 'disc', color: '#0891B2', bg: 'rgba(8, 145, 178, 0.12)', photo: 'img/cats/washing-machine.svg' },
+    'Refrigerator': { icon: 'box', color: '#2563EB', bg: 'rgba(37, 99, 235, 0.12)', photo: 'img/cats/refrigerator.svg' },
+    'RO & Water Purifier': { icon: 'filter', color: '#06B6D4', bg: 'rgba(6, 182, 212, 0.12)', photo: 'img/cats/ro-purifier.svg' },
+    'Microwave': { icon: 'tv', color: '#0F56B3', bg: 'rgba(15, 86, 179, 0.12)', photo: 'img/cats/microwave.svg' },
+    'Carpenter': { icon: 'tool', color: '#0E7490', bg: 'rgba(14, 116, 144, 0.12)', photo: 'img/cats/carpenter.svg' },
+    'Home Cleaning': { icon: 'sparkles', color: '#1677E8', bg: 'rgba(22, 119, 232, 0.12)', photo: 'img/cats/home-cleaning.svg' },
+    'Pest Control': { icon: 'shieldCheck', color: '#16A34A', bg: 'rgba(22, 163, 74, 0.12)', photo: 'img/cats/pest-control.svg' },
+    'Painting': { icon: 'brush', color: '#08A6C1', bg: 'rgba(8, 166, 193, 0.12)', photo: 'img/cats/painting.svg' },
+    'Appliance Installation': { icon: 'plug', color: '#1677E8', bg: 'rgba(22, 119, 232, 0.12)', photo: 'img/cats/appliance-installation.svg' },
+    'General Home Maintenance': { icon: 'home', color: '#172B4D', bg: 'rgba(23, 43, 77, 0.09)', photo: 'img/cats/general-maintenance.svg' },
+    'Mechanic': { icon: 'bike', color: '#0F56B3', bg: 'rgba(15, 86, 179, 0.12)', photo: 'img/cats/mechanic.svg' },
+    'Home Tutor': { icon: 'grad', color: '#08A6C1', bg: 'rgba(8, 166, 193, 0.12)', photo: 'img/cats/home-tutor.svg' }
   };
 
   function ic(name, sz = 20, filled = false, extraClass = '') {
@@ -138,11 +138,11 @@
   }
 
   function fmCategoryMeta(cat) {
-    return CATEGORY_META[cat] || { icon: 'tool', color: '#1677E8', bg: 'rgba(22, 119, 232, 0.12)', photo: 'img/cats/general-maintenance.jpg' };
+    return CATEGORY_META[cat] || { icon: 'tool', color: '#1677E8', bg: 'rgba(22, 119, 232, 0.12)', photo: 'img/cats/general-maintenance.svg' };
   }
 
   function fmCatPhoto(cat) {
-    return fmCategoryMeta(cat).photo || 'img/cats/general-maintenance.jpg';
+    return fmCategoryMeta(cat).photo || 'img/cats/general-maintenance.svg';
   }
 
   function fmServiceArt(cat, title, size = 44) {

@@ -652,6 +652,9 @@
         <button class="btn sm sec" style="width:100%" onclick="openComplaintModal()">${ic('messageSquare', 15)} Raise Partner Support Ticket</button>
       </div>
 
+      ${S.user?.role !== 'admin' ? `
+        <button class="btn sec" style="width:100%;margin-bottom:8px" onclick="switchMyPanel('customer')">${ic('home', 16)} Switch to Customer Panel</button>
+      ` : ''}
       <button class="btn ghost" style="width:100%;color:var(--bad);margin-bottom:8px" onclick="out()">${ic('logOut', 16)} ${t('common.logout')}</button>
       <button class="btn sm ghost" style="width:100%" onclick="logoutAllDevices()">${ic('shield', 15)} Logout All Devices</button>
     ` : ''}`;

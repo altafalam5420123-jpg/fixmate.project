@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" width="240" height="180">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#DBEAFE"/>
+      <stop offset="100%" stop-color="#93C5FD"/>
+    </linearGradient>
+    <filter id="sh" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#172B4D" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+  <rect width="240" height="180" rx="20" fill="url(#bg)"/>
+  <circle cx="42" cy="34" r="24" fill="#FFFFFF" fill-opacity="0.35"/>
+  <circle cx="204" cy="144" r="34" fill="#FFFFFF" fill-opacity="0.28"/>
+  <circle cx="194" cy="30" r="5" fill="#FFFFFF" fill-opacity="0.7"/>
+  <circle cx="30" cy="140" r="4" fill="#FFFFFF" fill-opacity="0.6"/>
+  <path d="M206 54l2.5 5 5 2.5-5 2.5-2.5 5-2.5-5-5-2.5 5-2.5z" fill="#FFFFFF" fill-opacity="0.85"/>
+  <path d="M36 62l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#FFFFFF" fill-opacity="0.75"/>
+  
+    <g filter="url(#sh)">
+      <rect x="72" y="26" width="96" height="128" rx="20" fill="#F8FAFC" stroke="#2563EB" stroke-width="3"/>
+      <line x1="72" y1="74" x2="168" y2="74" stroke="#93C5FD" stroke-width="3"/>
+      <rect x="86" y="42" width="6" height="20" rx="3" fill="#2563EB"/>
+      <rect x="86" y="88" width="6" height="32" rx="3" fill="#2563EB"/>
+      
+  <circle cx="113" cy="104" r="3.4" fill="#1E3A8A"/>
+  <circle cx="112" cy="102.8" r="1.1" fill="#FFFFFF"/>
+  <circle cx="135" cy="104" r="3.4" fill="#1E3A8A"/>
+  <circle cx="134" cy="102.8" r="1.1" fill="#FFFFFF"/>
+  <ellipse cx="108" cy="109" rx="4" ry="2.3" fill="#FB7185" fill-opacity="0.55"/>
+  <ellipse cx="140" cy="109" rx="4" ry="2.3" fill="#FB7185" fill-opacity="0.55"/>
+  <path d="M119 109.5 Q124 114.5 129 109.5" stroke="#1E3A8A" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+
+    </g>
+    <g transform="translate(52 62)" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round">
+      <line x1="-8" y1="0" x2="8" y2="0"/><line x1="0" y1="-8" x2="0" y2="8"/>
+    </g>
+    <g transform="translate(188 94)" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round">
+      <line x1="-8" y1="0" x2="8" y2="0"/><line x1="0" y1="-8" x2="0" y2="8"/>
+    </g>
+  
+</svg>

@@ -438,6 +438,23 @@ function createApp(db = openDb()) {
     if (user && user.account_status === 'suspended') {
       bad(403, 'Aapka account suspend kar diya gaya hai. Support se sampark karein.');
     }
+    const requestedPanelRole = typeof req.body?.intendedRole === 'string' && ['customer', 'worker'].includes(req.body.intendedRole)
+      ? req.body.intendedRole
+      : null;
+    if (user && user.role !== 'admin' && requestedPanelRole && requestedPanelRole !== user.role) {
+      if (requestedPanelRole === 'worker') {
+        const nextSkill = user.skill || 'Electrician';
+        const nextCats = user.service_categories || JSON.stringify([nextSkill]);
+        const nextVerif = user.verification_status || 'pending';
+        await db.query(
+          'UPDATE users SET role = $1, skill = $2, service_categories = $3, verification_status = $4 WHERE id = $5',
+          ['worker', nextSkill, nextCats, nextVerif, user.id]
+        );
+      } else {
+        await db.query('UPDATE users SET role = $1 WHERE id = $2', ['customer', user.id]);
+      }
+      user = await db.queryOne('SELECT * FROM users WHERE id = $1', [user.id]);
+    }
     if (!user) {
       if (role === 'admin') bad(403, 'Admin privileges public signup se assign nahi ki ja sakti');
       if (String(name || '').trim().length < 2 || !['customer', 'worker'].includes(role)) {
@@ -472,6 +489,26 @@ function createApp(db = openDb()) {
   }));
 
   app.get('/api/me', auth(), h((req, res) => ok(res, { user: pub(req.user), wallet: req.user.wallet })));
+
+  app.post('/api/me/switch-panel', auth('customer', 'worker'), h(async (req, res) => {
+    const nextRole = req.body?.role === 'worker' ? 'worker' : (req.body?.role === 'customer' ? 'customer' : null);
+    if (!nextRole) bad(400, 'Role customer ya worker hona chahiye');
+    if (req.user.role !== nextRole) {
+      if (nextRole === 'worker') {
+        const nextSkill = req.user.skill || 'Electrician';
+        const nextCats = req.user.service_categories || JSON.stringify([nextSkill]);
+        const nextVerif = req.user.verification_status || 'pending';
+        await db.query(
+          'UPDATE users SET role = $1, skill = $2, service_categories = $3, verification_status = $4 WHERE id = $5',
+          ['worker', nextSkill, nextCats, nextVerif, req.user.id]
+        );
+      } else {
+        await db.query('UPDATE users SET role = $1 WHERE id = $2', ['customer', req.user.id]);
+      }
+    }
+    const updated = await db.queryOne('SELECT * FROM users WHERE id = $1', [req.user.id]);
+    ok(res, { user: pub(updated) });
+  }));
 
   app.put('/api/me/profile', auth(), h(async (req, res) => {
     const { name, email, language } = req.body || {};
