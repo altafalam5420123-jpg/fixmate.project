@@ -1,24 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
   <defs>
-    <linearGradient id="tileBg" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="sqBg" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="100%" stop-color="#F1F5F9"/>
+      <stop offset="65%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#E8EEF6"/>
     </linearGradient>
-    <filter id="ds" x="-20%" y="-20%" width="140%" height="150%">
-      <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.22"/>
+    <linearGradient id="sqRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <filter id="tileShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="6" stdDeviation="4.5" flood-color="#0F172A" flood-opacity="0.22"/>
+      <feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="#0F172A" flood-opacity="0.14"/>
     </filter>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="35%" stop-color="#CBD5E1"/>
+      <stop offset="70%" stop-color="#94A3B8"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="orange3d" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FDBA74"/>
+      <stop offset="35%" stop-color="#F97316"/>
+      <stop offset="100%" stop-color="#C2410C"/>
+    </linearGradient>
+    <linearGradient id="navy3d" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="50%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#090F1E"/>
+    </linearGradient>
+    <linearGradient id="gold3d" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="38%" stop-color="#FBBF24"/>
+      <stop offset="75%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
     
-    <linearGradient id="hs" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0F172A"/></linearGradient>
-  
   </defs>
-  <rect x="4" y="4" width="88" height="88" rx="22" fill="url(#tileBg)" stroke="#E2E8F0" stroke-width="1.5"/>
-  
-    <g filter="url(#ds)">
-      <path d="M26 52v-4a22 22 0 0 1 44 0v4" stroke="url(#hs)" stroke-width="6.5" stroke-linecap="round" fill="none"/>
-      <rect x="20" y="44" width="11" height="22" rx="5.5" fill="url(#hs)" stroke="#38BDF8" stroke-width="1.5"/>
-      <rect x="65" y="44" width="11" height="22" rx="5.5" fill="url(#hs)" stroke="#38BDF8" stroke-width="1.5"/>
-      <path d="M70 66c0 8-8 11-18 11" stroke="#334155" stroke-width="3" stroke-linecap="round" fill="none"/>
-      <rect x="46" y="74" width="9" height="5.5" rx="2.7" fill="#0F172A"/>
-    </g>
-  
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#sqBg)" stroke="url(#sqRim)" stroke-width="2"/>
+  <rect x="9" y="9" width="110" height="110" rx="25" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1.5"/>
+  <g filter="url(#tileShadow)">
+    <path d="M32 66V58c0-18 14-32 32-32s32 14 32 32v8" fill="none" stroke="url(#navy3d)" stroke-width="9" stroke-linecap="round"/>
+     <rect x="24" y="54" width="16" height="30" rx="8" fill="#1E293B"/>
+     <rect x="33" y="58" width="9" height="22" rx="4" fill="#475569"/>
+     <rect x="88" y="54" width="16" height="30" rx="8" fill="#1E293B"/>
+     <rect x="86" y="58" width="9" height="22" rx="4" fill="#475569"/>
+     <path d="M92 82c0 14-12 20-26 20" fill="none" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round"/>
+     <rect x="57" y="97" width="14" height="9" rx="4.5" fill="#0F172A"/>
+  </g>
 </svg>

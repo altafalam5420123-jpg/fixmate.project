@@ -1,23 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 180" width="280" height="180">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 270" width="420" height="270">
   <defs>
-    <linearGradient id="sbg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#DCEBFA"/>
-      <stop offset="100%" stop-color="#B9D6F8"/>
-    </linearGradient>
-    <filter id="sd" x="-15%" y="-15%" width="135%" height="145%">
-      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#0F2557" flood-opacity="0.16"/>
+    <radialGradient id="studioBg" cx="35%" cy="22%" r="85%">
+      <stop offset="0%" stop-color="#E8F2FD"/>
+      <stop offset="60%" stop-color="#D3E7FC"/>
+      <stop offset="100%" stop-color="#BDD9F7"/>
+    </radialGradient>
+    <radialGradient id="floorLight" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="aoShadow" x="-20%" y="-20%" width="145%" height="155%">
+      <feDropShadow dx="0" dy="14" stdDeviation="10" flood-color="#0C2348" flood-opacity="0.22"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#0C2348" flood-opacity="0.14"/>
     </filter>
-    
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <linearGradient id="chromeV" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="28%" stop-color="#E2E8F0"/>
+      <stop offset="55%" stop-color="#94A3B8"/>
+      <stop offset="78%" stop-color="#F1F5F9"/>
+      <stop offset="100%" stop-color="#64748B"/>
+    </linearGradient>
+    <linearGradient id="whiteBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#F1F5F9"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <linearGradient id="stainless" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#94A3B8"/>
+      <stop offset="22%" stop-color="#E2E8F0"/>
+      <stop offset="48%" stop-color="#CBD5E1"/>
+      <stop offset="75%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#64748B"/>
+    </linearGradient>
+    <linearGradient id="roTank" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.72"/>
+    </linearGradient>
   </defs>
-  <rect width="280" height="180" rx="18" fill="url(#sbg)"/>
-  <ellipse cx="140" cy="162" rx="88" ry="12" fill="#0F2557" fill-opacity="0.07"/>
-  
-    <g filter="url(#sd)">
-      <rect x="92" y="22" width="96" height="126" rx="18" fill="#FFFFFF" stroke="#0284C7" stroke-width="2.5"/>
-      <rect x="104" y="34" width="72" height="58" rx="10" fill="#0EA5E9"/>
-      <path d="M140 44c10 13 16 21 16 29a16 16 0 1 1-32 0c0-8 6-16 16-29z" fill="#E0F2FE"/>
-      <rect x="135" y="148" width="10" height="10" fill="#0284C7"/>
-      <rect x="128" y="106" width="24" height="8" rx="4" fill="#1E3A8A"/>
+  <rect width="420" height="270" rx="22" fill="url(#studioBg)"/>
+  <ellipse cx="210" cy="240" rx="155" ry="22" fill="url(#floorLight)"/>
+  <ellipse cx="210" cy="238" rx="115" ry="12" fill="#0B1F42" fill-opacity="0.11" filter="url(#softGlow)"/>
+  <g filter="url(#aoShadow)">
+      <!-- Glossy White Body -->
+      <rect x="136" y="40" width="148" height="178" rx="24" fill="url(#whiteBody)" stroke="#CBD5E1" stroke-width="1.5"/>
+      <!-- Translucent Blue Water Storage Reservoir -->
+      <rect x="148" y="88" width="124" height="92" rx="14" fill="url(#roTank)" stroke="#7DD3FC" stroke-width="1.5"/>
+      <!-- Water Wave Inside Reservoir -->
+      <path d="M148 122c30-8 94 10 124 0v44c0 8-6 14-14 14h-96c-8 0-14-6-14-14z" fill="#0284C7" fill-opacity="0.38"/>
+      <!-- Digital RO + UV + TDS Display Strip -->
+      <rect x="164" y="54" width="92" height="22" rx="7" fill="#0F172A"/>
+      <circle cx="178" cy="65" r="3.5" fill="#22C55E"/>
+      <text x="214" y="69" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="10" fill="#7DD3FC">RO + UV 100%</text>
+      <!-- Chrome Dispensing Tap -->
+      <rect x="200" y="192" width="20" height="14" rx="4" fill="url(#chromeV)"/>
+      <path d="M210 206v18c0 4 8 4 8 0v-8" fill="url(#chromeV)"/>
+      <!-- Pure Glass Below -->
+      <path d="M196 218h28l-3 18h-22z" fill="#BAE6FD" fill-opacity="0.85" stroke="#0284C7" stroke-width="1.2"/>
     </g>
-  
 </svg>

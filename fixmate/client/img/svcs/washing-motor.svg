@@ -1,23 +1,69 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 180" width="280" height="180">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 270" width="420" height="270">
   <defs>
-    <linearGradient id="sbg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#DCEBFA"/>
-      <stop offset="100%" stop-color="#B9D6F8"/>
-    </linearGradient>
-    <filter id="sd" x="-15%" y="-15%" width="135%" height="145%">
-      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#0F2557" flood-opacity="0.16"/>
+    <radialGradient id="studioBg" cx="35%" cy="22%" r="85%">
+      <stop offset="0%" stop-color="#E8F2FD"/>
+      <stop offset="60%" stop-color="#D3E7FC"/>
+      <stop offset="100%" stop-color="#BDD9F7"/>
+    </radialGradient>
+    <radialGradient id="floorLight" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="aoShadow" x="-20%" y="-20%" width="145%" height="155%">
+      <feDropShadow dx="0" dy="14" stdDeviation="10" flood-color="#0C2348" flood-opacity="0.22"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#0C2348" flood-opacity="0.14"/>
     </filter>
-    
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <linearGradient id="chromeV" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="28%" stop-color="#E2E8F0"/>
+      <stop offset="55%" stop-color="#94A3B8"/>
+      <stop offset="78%" stop-color="#F1F5F9"/>
+      <stop offset="100%" stop-color="#64748B"/>
+    </linearGradient>
+    <linearGradient id="whiteBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#F1F5F9"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <linearGradient id="stainless" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#94A3B8"/>
+      <stop offset="22%" stop-color="#E2E8F0"/>
+      <stop offset="48%" stop-color="#CBD5E1"/>
+      <stop offset="75%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#64748B"/>
+    </linearGradient>
+    <linearGradient id="copper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDBA74"/>
+      <stop offset="50%" stop-color="#EA580C"/>
+      <stop offset="100%" stop-color="#9A3412"/>
+    </linearGradient>
   </defs>
-  <rect width="280" height="180" rx="18" fill="url(#sbg)"/>
-  <ellipse cx="140" cy="162" rx="88" ry="12" fill="#0F2557" fill-opacity="0.07"/>
-  
-    <g filter="url(#sd)">
-      <rect x="82" y="54" width="94" height="72" rx="14" fill="#64748B" stroke="#334155" stroke-width="2.5"/>
-      <path d="M96 54v72M112 54v72M128 54v72M144 54v72" stroke="#94A3B8" stroke-width="3"/>
-      <rect x="176" y="80" width="38" height="20" rx="4" fill="#CBD5E1" stroke="#475569" stroke-width="2"/>
-      <circle cx="152" cy="90" r="24" fill="#D97706" stroke="#92400E" stroke-width="2.5"/>
-      <circle cx="152" cy="90" r="12" fill="#E2E8F0"/>
+  <rect width="420" height="270" rx="22" fill="url(#studioBg)"/>
+  <ellipse cx="210" cy="240" rx="155" ry="22" fill="url(#floorLight)"/>
+  <ellipse cx="210" cy="238" rx="115" ry="12" fill="#0B1F42" fill-opacity="0.11" filter="url(#softGlow)"/>
+  <g filter="url(#aoShadow)">
+      <!-- Mounting Foot -->
+      <rect x="130" y="196" width="160" height="18" rx="5" fill="#334155"/>
+      <!-- Ribbed Cast-Aluminum Motor Housing -->
+      <rect x="116" y="76" width="168" height="124" rx="22" fill="url(#stainless)" stroke="#64748B" stroke-width="2"/>
+      <!-- Heat Dissipation Cooling Fins -->
+      <g stroke="#475569" stroke-width="4" stroke-linecap="round">
+        <line x1="142" y1="88" x2="256" y2="88"/>
+        <line x1="142" y1="104" x2="256" y2="104"/>
+        <line x1="142" y1="120" x2="256" y2="120"/>
+        <line x1="142" y1="136" x2="256" y2="136"/>
+        <line x1="142" y1="152" x2="256" y2="152"/>
+        <line x1="142" y1="168" x2="256" y2="168"/>
+      </g>
+      <!-- Visible Copper Stator Coils Window -->
+      <rect x="172" y="102" width="56" height="68" rx="10" fill="#1E293B"/>
+      <circle cx="200" cy="136" r="24" fill="none" stroke="url(#copper)" stroke-width="10"/>
+      <circle cx="200" cy="136" r="10" fill="url(#chromeV)"/>
+      <!-- Heavy Chrome Drive Shaft & Pulley -->
+      <rect x="284" y="122" width="60" height="28" rx="5" fill="url(#chromeV)"/>
+      <rect x="318" y="108" width="18" height="56" rx="5" fill="#1E293B" stroke="#64748B" stroke-width="2"/>
     </g>
-  
 </svg>
