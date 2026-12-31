@@ -18,9 +18,96 @@
 
   function formatDateNice(iso) {
     if (!iso) return '';
-    const d = new Date(iso + 'T00:00:00');
-    return isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+    const d = new Date(iso + 'T00:00:00+05:30');
+    return isNaN(d.getTime()) ? String(iso) : d.toLocaleDateString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short'
+    });
   }
+
+  function formatDateSafe(val, opts) {
+    if (!val) return '';
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? '' : d.toLocaleString('en-IN', opts);
+  }
+
+  function safeImgSrc(url) {
+    const s = String(url || '').trim();
+    if (!s) return '';
+    if (s.startsWith('data:image/') || s.startsWith('https://') || s.startsWith('http://') || s.startsWith('/')) {
+      return esc(s);
+    }
+    return '';
+  }
+
+  function isActiveBooking(b) {
+    return Boolean(b && (!['completed', 'closed', 'cancelled'].includes(b.status) || (!b.paid && b.status !== 'cancelled')));
+  }
+
+  function allCats() {
+    return ['Sab', ...(Array.isArray(CATS) ? CATS : [])];
+  }
+
+  window.setCatByIdx = function (idx, stayOnSvcs) {
+    const cats = allCats();
+    S.cat = cats[idx] || 'Sab';
+    if (stayOnSvcs) S.svcsTab = 'services';
+    render();
+  };
+
+  window.setProvCatByIdx = function (idx) {
+    const cats = allCats();
+    S.provCat = cats[idx] || 'Sab';
+    loadProviders();
+  };
+
+  window.copyCouponByIdx = function (idx) {
+    const code = S.coupons && S.coupons[idx] ? S.coupons[idx].code : '';
+    if (code && typeof copyCoupon === 'function') copyCoupon(code);
+  };
+
+  window.selectSavedAddressByIdx = function (idx, stayOnBook) {
+    const addr = (S.addresses || [])[idx];
+    if (!addr) return;
+    if (typeof selectAddress === 'function') selectAddress(addr);
+    S.bkMapConfirmed = addr.lat != null && addr.lng != null && !isNaN(Number(addr.lat)) && !isNaN(Number(addr.lng));
+    if (stayOnBook) {
+      S.scr = 'book';
+      render();
+    }
+  };
+
+  window.copyMyReferralCode = function () {
+    const id = S.user && S.user.id;
+    if (!id) return;
+    const code = 'FIX' + String(id).padStart(4, '0');
+    if (typeof copyCoupon === 'function') copyCoupon(code);
+  };
+
+  let lastRenderedSlots = [];
+  window.selectSlotByIdx = function (idx) {
+    const slot = lastRenderedSlots[idx];
+    if (!slot || !slot.available) return;
+    S.bkSelectedTime = slot.label;
+    render();
+  };
+
+  window.selectFamilyByIdx = function (idx) {
+    if (idx < 0) {
+      S.selectedFamilyMember = '';
+    } else {
+      const m = (S.familyMembers || [])[idx];
+      S.selectedFamilyMember = m ? m.member_name : '';
+    }
+    render();
+  };
+
+  let providersReqSeq = 0;
+  let providersLoading = false;
+  let providersSearchTimer = null;
+  let slotsReqSeq = 0;
 
   function catChipThumb(cat) {
     if (cat === 'Sab') return ic('grid', 14);
@@ -28,7 +115,7 @@
       ? window.FixMateIcons.fmCatPhoto(cat)
       : '';
     return p
-      ? `<img src="${p}" class="chip-img" alt="" loading="lazy" onerror="this.style.display='none'">`
+      ? `<img src="${esc(p)}" class="chip-img" alt="" loading="lazy" onerror="this.style.display='none'">`
       : '';
   }
 
@@ -44,11 +131,11 @@
       <button class="sc" onclick="openServiceDetail(${i})">
         <div class="im">
           ${art(i)}
-          <span class="rt">${ic('star', 11, true)} ${x.r || 4.8}</span>
+          <span class="rt">${ic('star', 11, true)} ${esc(x.r || 4.8)}</span>
           ${pct > 0 && x.c !== 'Home Tutor' ? `<span class="sv-save-pill">${pct}% OFF</span>` : ''}
         </div>
         <b>${esc(x.n)}</b>
-        <span class="mut" style="font-size:11.5px">${esc(x.c)} · ${x.k || '5k+'} booked</span>
+        <span class="mut" style="font-size:11.5px">${esc(x.c)} · ${esc(x.k || '5k+')} booked</span>
         <span class="pr">${x.c === 'Home Tutor' ? 'Free demo class' : inr(x.p) + ' <s>' + inr(mrp) + '</s>'}</span>
       </button>
     `;
@@ -56,7 +143,7 @@
   };
 
   window.home = function () {
-    const activeBooking = S.B.find((b) => !b.paid && b.status !== 'cancelled');
+    const activeBooking = (S.B || []).find(isActiveBooking);
     const topProviders = (S.providers || []).slice(0, 4);
 
     return `<div class="hd-showcase">
@@ -91,8 +178,8 @@
     ` : ''}
 
     <div class="chips chips-cute chips-showcase">
-      ${['Sab', ...CATS].map((c) => `
-        <button class="chip chip-cute ${S.cat === c ? 'on' : ''}" onclick="S.cat='${c}';render()">${catChipThumb(c)} <span>${c === 'Sab' ? 'All' : c}</span></button>
+      ${allCats().map((c, idx) => `
+        <button class="chip chip-cute ${S.cat === c ? 'on' : ''}" onclick="setCatByIdx(${idx})">${catChipThumb(c)} <span>${esc(c === 'Sab' ? 'All' : c)}</span></button>
       `).join('')}
     </div>
 
@@ -147,8 +234,8 @@
 
     ${S.coupons.length ? `
       <div class="coupons-strip">
-        ${S.coupons.map((c) => `
-          <div class="coupon-pill" onclick="copyCoupon('${esc(c.code)}')" title="Click to copy coupon">
+        ${S.coupons.map((c, idx) => `
+          <div class="coupon-pill" onclick="copyCouponByIdx(${idx})" title="Click to copy coupon">
             ${ic('tag', 15)}
             <div>
               <b>${esc(c.code)}</b>
@@ -226,19 +313,29 @@
     </div>`;
   };
 
-  function renderServicesCatalogTab() {
+  function getFilteredServices() {
     let items = fl();
     if (S.svcSort === 'price_asc') items = [...items].sort((a, b) => a[0].p - b[0].p);
     else if (S.svcSort === 'price_desc') items = [...items].sort((a, b) => b[0].p - a[0].p);
     else if (S.svcSort === 'rating') items = [...items].sort((a, b) => (b[0].r || 4.8) - (a[0].r || 4.8));
+    return items;
+  }
+
+  window.updateSvcsGrid = function () {
+    const el = $('svcs-gr');
+    if (el) el.innerHTML = grid(getFilteredServices());
+  };
+
+  function renderServicesCatalogTab() {
+    const items = getFilteredServices();
 
     return `
       <div class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap">
         <div class="search-input-wrap" style="margin-top:0;flex:2;min-width:200px">
           <span class="ico-search">${ic('search', 16)}</span>
-          <input id="svcs-q" placeholder="Search AC, Plumber, Electrician..." value="${esc(S.q)}" oninput="S.q=this.value;render()" style="margin:0">
+          <input id="svcs-q" placeholder="Search AC, Plumber, Electrician..." value="${esc(S.q)}" oninput="S.q=this.value;updateSvcsGrid()" style="margin:0">
         </div>
-        <select style="flex:1;min-width:140px;margin:0" onchange="S.svcSort=this.value;render()" aria-label="Sort services">
+        <select style="flex:1;min-width:140px;margin:0" onchange="S.svcSort=this.value;updateSvcsGrid()" aria-label="Sort services">
           <option value="recommended" ${S.svcSort === 'recommended' ? 'selected' : ''}>Sort: Recommended</option>
           <option value="price_asc" ${S.svcSort === 'price_asc' ? 'selected' : ''}>Price: Low to High</option>
           <option value="price_desc" ${S.svcSort === 'price_desc' ? 'selected' : ''}>Price: High to Low</option>
@@ -247,17 +344,24 @@
       </div>
 
       <div class="chips">
-        ${['Sab', ...CATS].map((c) => `
-          <button class="chip ${S.cat === c ? 'on' : ''}" onclick="S.cat='${c}';render()">${catChipThumb(c)} ${c}</button>
+        ${allCats().map((c, idx) => `
+          <button class="chip ${S.cat === c ? 'on' : ''}" onclick="setCatByIdx(${idx}, true)">${catChipThumb(c)} ${esc(c === 'Sab' ? 'All' : c)}</button>
         `).join('')}
       </div>
 
-      <div class="grid">${grid(items)}</div>
+      <div id="svcs-gr" class="grid">${grid(items)}</div>
     `;
   }
 
   window.loadProviders = async function () {
-    render();
+    const seq = ++providersReqSeq;
+    providersLoading = true;
+    const listEl = $('prov-list');
+    if (listEl) {
+      listEl.innerHTML = window.FixMateIcons?.fmSkeleton('cards', 3) || '<div class="card mut">Loading providers...</div>';
+    } else if (S.scr === 'svcs' && S.svcsTab === 'providers') {
+      render();
+    }
     try {
       const qs = new URLSearchParams();
       if (S.provCat && S.provCat !== 'Sab') qs.set('cat', S.provCat);
@@ -266,15 +370,38 @@
       if (S.provMinRating) qs.set('min_rating', String(S.provMinRating));
       if (S.provSort) qs.set('sort', S.provSort);
       const res = await api('GET', '/providers?' + qs.toString());
+      if (seq !== providersReqSeq) return;
       S.providers = res.providers || [];
-      render();
+      providersLoading = false;
+      const curListEl = $('prov-list');
+      if (curListEl && S.scr === 'svcs' && S.svcsTab === 'providers') {
+        curListEl.innerHTML = renderProvidersListInner();
+      } else if (S.scr === 'svcs' && S.svcsTab === 'providers') {
+        render();
+      }
     } catch (e) {
+      if (seq !== providersReqSeq) return;
+      providersLoading = false;
       toast(e.message || 'Providers load nahi ho sake');
+      const curListEl = $('prov-list');
+      if (curListEl && S.scr === 'svcs' && S.svcsTab === 'providers') {
+        curListEl.innerHTML = renderProvidersListInner();
+      }
     }
   };
 
-  function renderProvidersTab() {
-    const list = (S.providers || []).filter((p) => {
+  window.onProvSearchInput = function (val) {
+    S.provQ = val;
+    const listEl = $('prov-list');
+    if (listEl) listEl.innerHTML = renderProvidersListInner();
+    clearTimeout(providersSearchTimer);
+    providersSearchTimer = setTimeout(() => {
+      if (S.scr === 'svcs' && S.svcsTab === 'providers') loadProviders();
+    }, 280);
+  };
+
+  function getFilteredProviders() {
+    return (S.providers || []).filter((p) => {
       if (S.provCat && S.provCat !== 'Sab' && p.skill !== S.provCat) return false;
       if (S.provOnlineOnly && !p.online) return false;
       if (S.provMinRating && p.avg_rating < S.provMinRating) return false;
@@ -284,12 +411,45 @@
       }
       return true;
     });
+  }
 
+  function renderProvidersListInner() {
+    if (providersLoading) {
+      return window.FixMateIcons?.fmSkeleton('cards', 3) || '<div class="card mut">Loading providers...</div>';
+    }
+    const list = getFilteredProviders();
+    return list.length ? list.map((p) => `
+        <div class="card prov-list-card" onclick="openProviderDetail(${Number(p.id) || 0})" style="cursor:pointer">
+          <div class="row">
+            <div class="row" style="justify-content:flex-start;gap:12px">
+              <span class="av">${esc((p.name || 'P')[0].toUpperCase())}</span>
+              <div>
+                <b style="font-size:15.5px;display:flex;align-items:center;gap:6px">${esc(p.name)} <span class="badge ok" style="font-size:10px">${ic('shieldCheck', 11)} Verified</span></b>
+                <div class="mut" style="font-size:12.5px">${esc(p.skill)} · ${esc(p.experience_years)} yrs exp</div>
+                ${p.service_areas ? `<div class="mut" style="font-size:11.5px;display:flex;align-items:center;gap:4px;margin-top:2px">${ic('pin', 12)} ${esc(p.service_areas)}</div>` : ''}
+              </div>
+            </div>
+            <div style="text-align:right">
+              <span class="badge ${p.online ? 'ok' : ''}">${p.online ? 'Online' : 'Offline'}</span>
+              <div style="font-weight:800;color:var(--pri);font-size:13px;margin-top:6px;display:flex;align-items:center;justify-content:flex-end;gap:4px">
+                ${ic('star', 13, true)} ${p.avg_rating > 0 ? esc(p.avg_rating) : 'New'} <span class="mut">(${esc(p.review_count)})</span>
+              </div>
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--bd);font-size:12px">
+            <span class="mut">${esc(p.completed_jobs)} jobs completed</span>
+            <span style="color:var(--pri);font-weight:700;display:inline-flex;align-items:center;gap:4px">View Profile & Reviews ${ic('chevronRight', 14)}</span>
+          </div>
+        </div>
+      `).join('') : emptyBox('users', 'Koi matching provider nahi mila', 'Filter clear karke dobara search karein.');
+  }
+
+  function renderProvidersTab() {
     return `
       <div class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap">
         <div class="search-input-wrap" style="margin-top:0;flex:2;min-width:200px">
           <span class="ico-search">${ic('search', 16)}</span>
-          <input placeholder="Search provider name, skill or area..." value="${esc(S.provQ)}" oninput="S.provQ=this.value;render()" style="margin:0">
+          <input id="prov-q" placeholder="Search provider name, skill or area..." value="${esc(S.provQ)}" oninput="onProvSearchInput(this.value)" style="margin:0">
         </div>
         <select style="flex:1;min-width:140px;margin:0" onchange="S.provSort=this.value;loadProviders()" aria-label="Sort providers">
           <option value="rating" ${S.provSort === 'rating' ? 'selected' : ''}>Top Rated</option>
@@ -299,41 +459,18 @@
       </div>
 
       <div class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap;justify-content:flex-start">
-        <button class="chip ${S.provOnlineOnly ? 'on' : ''}" onclick="S.provOnlineOnly=!S.provOnlineOnly;render()">${ic('radio', 13)} Online Only</button>
-        <button class="chip ${S.provMinRating === 4.5 ? 'on' : ''}" onclick="S.provMinRating=S.provMinRating===4.5?0:4.5;render()">${ic('star', 13, true)} 4.5+ Rating</button>
-        <button class="chip ${S.provMinRating === 4.0 ? 'on' : ''}" onclick="S.provMinRating=S.provMinRating===4.0?0:4.0;render()">${ic('star', 13, true)} 4.0+ Rating</button>
+        <button class="chip ${S.provOnlineOnly ? 'on' : ''}" onclick="S.provOnlineOnly=!S.provOnlineOnly;render();loadProviders()">${ic('radio', 13)} Online Only</button>
+        <button class="chip ${S.provMinRating === 4.5 ? 'on' : ''}" onclick="S.provMinRating=S.provMinRating===4.5?0:4.5;render();loadProviders()">${ic('star', 13, true)} 4.5+ Rating</button>
+        <button class="chip ${S.provMinRating === 4.0 ? 'on' : ''}" onclick="S.provMinRating=S.provMinRating===4.0?0:4.0;render();loadProviders()">${ic('star', 13, true)} 4.0+ Rating</button>
       </div>
 
       <div class="chips">
-        ${['Sab', ...CATS].map((c) => `
-          <button class="chip ${S.provCat === c ? 'on' : ''}" onclick="S.provCat='${c}';render()">${catChipThumb(c)} ${c}</button>
+        ${allCats().map((c, idx) => `
+          <button class="chip ${S.provCat === c ? 'on' : ''}" onclick="setProvCatByIdx(${idx})">${catChipThumb(c)} ${esc(c === 'Sab' ? 'All' : c)}</button>
         `).join('')}
       </div>
 
-      ${list.length ? list.map((p) => `
-        <div class="card prov-list-card" onclick="openProviderDetail(${p.id})" style="cursor:pointer">
-          <div class="row">
-            <div class="row" style="justify-content:flex-start;gap:12px">
-              <span class="av">${esc((p.name || 'P')[0].toUpperCase())}</span>
-              <div>
-                <b style="font-size:15.5px;display:flex;align-items:center;gap:6px">${esc(p.name)} <span class="badge ok" style="font-size:10px">${ic('shieldCheck', 11)} Verified</span></b>
-                <div class="mut" style="font-size:12.5px">${esc(p.skill)} · ${p.experience_years} yrs exp</div>
-                ${p.service_areas ? `<div class="mut" style="font-size:11.5px;display:flex;align-items:center;gap:4px;margin-top:2px">${ic('pin', 12)} ${esc(p.service_areas)}</div>` : ''}
-              </div>
-            </div>
-            <div style="text-align:right">
-              <span class="badge ${p.online ? 'ok' : ''}">${p.online ? 'Online' : 'Offline'}</span>
-              <div style="font-weight:800;color:var(--pri);font-size:13px;margin-top:6px;display:flex;align-items:center;justify-content:flex-end;gap:4px">
-                ${ic('star', 13, true)} ${p.avg_rating > 0 ? p.avg_rating : 'New'} <span class="mut">(${p.review_count})</span>
-              </div>
-            </div>
-          </div>
-          <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--bd);font-size:12px">
-            <span class="mut">${p.completed_jobs} jobs completed</span>
-            <span style="color:var(--pri);font-weight:700;display:inline-flex;align-items:center;gap:4px">View Profile & Reviews ${ic('chevronRight', 14)}</span>
-          </div>
-        </div>
-      `).join('') : emptyBox('users', 'Koi matching provider nahi mila', 'Filter clear karke dobara search karein.')}
+      <div id="prov-list">${renderProvidersListInner()}</div>
     `;
   }
 
@@ -367,12 +504,19 @@
         S.selectedServiceReviews = res.reviews || [];
         if (S.scr === 'svcDetail') render();
       }
-    } catch (e) {}
+    } catch (e) {
+      if (S.scr === 'svcDetail') {
+        console.warn('Service detail fetch failed:', e);
+      }
+    }
   };
 
   window.svcDetail = function () {
     const d = S.selectedServiceDetail || {};
     const x = SV[S.sv] || SV[0];
+    if (!x) {
+      return `<button class="back" onclick="go('svcs')">${ic('arrowLeft', 16)} Services</button>${emptyBox('search', 'Service unavailable', 'Please choose another service from the catalog.')}`;
+    }
     const isTutor = (d.cat || x.c) === 'Home Tutor';
     const revs = S.selectedServiceReviews || [];
     const matchingPros = (S.providers || []).filter((p) => p.skill === (d.cat || x.c)).slice(0, 3);
@@ -421,7 +565,7 @@
       ${matchingPros.map((p) => `
         <div class="card row" style="cursor:pointer" onclick="openProviderDetail(${p.id})">
           <div class="row" style="justify-content:flex-start;gap:10px">
-            <span class="av" style="width:42px;height:42px;font-size:15px">${esc(p.name[0].toUpperCase())}</span>
+            <span class="av" style="width:42px;height:42px;font-size:15px">${esc((p.name || 'P')[0].toUpperCase())}</span>
             <div>
               <b>${esc(p.name)}</b>
               <div class="mut" style="font-size:12px">${p.experience_years}y exp · ${ic('star', 12, true)} ${p.avg_rating} · ${p.completed_jobs} jobs</div>
@@ -469,15 +613,25 @@
   };
 
   window.bookWithProvider = function (provider, serviceId) {
-    const idx = SV.findIndex((s) => s.id === serviceId || s.c === provider.skill);
-    S.preferredWorker = provider;
+    if (!provider) return go('svcs');
+    let idx = serviceId != null ? SV.findIndex((s) => String(s.id) === String(serviceId)) : -1;
+    if (idx < 0 && provider.skill) {
+      idx = SV.findIndex((s) => s.c === provider.skill);
+    }
     if (idx >= 0) {
-      pick(idx);
       S.preferredWorker = provider;
-      render();
+      pick(idx, provider);
     } else {
       go('svcs');
     }
+  };
+
+  window.bookWithProviderById = function (providerId, serviceId) {
+    const p = (S.selectedProvider && String(S.selectedProvider.id) === String(providerId))
+      ? S.selectedProvider
+      : (S.providers || []).find((x) => String(x.id) === String(providerId));
+    if (!p) return go('svcs');
+    bookWithProvider({ id: p.id, name: p.name, skill: p.skill }, serviceId);
   };
 
   window.providerDetail = function () {
@@ -524,7 +678,7 @@
       </div>` : ''}
 
       ${defaultSvcId ? `
-        <button class="btn acc" onclick='bookWithProvider(${JSON.stringify({ id: p.id, name: p.name, skill: p.skill }).replace(/'/g, "&#39;")}, ${defaultSvcId})'>
+        <button class="btn acc" onclick="bookWithProviderById(${Number(p.id) || 0}, ${Number(defaultSvcId) || 0})">
           ${ic('calendar', 16)} Book ${esc(p.name)} Now
         </button>
       ` : ''}
@@ -536,11 +690,11 @@
         <div class="card row">
           <div>
             <b>${esc(s.name)}</b>
-            <div class="mut" style="font-size:12px">${esc(s.cat)} · ${ic('star', 12, true)} ${s.rating || 4.8}</div>
+            <div class="mut" style="font-size:12px">${esc(s.cat)} · ${ic('star', 12, true)} ${esc(s.rating || 4.8)}</div>
           </div>
           <div class="row" style="gap:8px">
             <b style="color:var(--pri)">${inr(s.price)}</b>
-            <button class="btn sm acc" onclick='bookWithProvider(${JSON.stringify({ id: p.id, name: p.name, skill: p.skill }).replace(/'/g, "&#39;")}, ${s.id})'>Book</button>
+            <button class="btn sm acc" onclick="bookWithProviderById(${Number(p.id) || 0}, ${Number(s.id) || 0})">Book</button>
           </div>
         </div>
       `).join('')}
@@ -563,16 +717,23 @@
      ENHANCED BOOKING FORM (Date, Slots, Map Confirmation, Instructions)
      ======================================================== */
   const origPick = window.pick;
-  window.pick = function (i) {
+  window.pick = function (i, preferredProvider) {
     if (typeof origPick === 'function') origPick(i);
+    if (preferredProvider) S.preferredWorker = preferredProvider;
     if (!S.bkDate) S.bkDate = todayIso();
+    S.bkSlots = [];
     S.bkSelectedTime = '';
     S.bkInstructions = '';
-    S.bkMapConfirmed = Boolean(S.customerLat && S.customerLng);
+    S.bkMapConfirmed = hasCoords();
     loadAvailableSlots(S.bkDate);
   };
 
+  function hasCoords() {
+    return S.customerLat != null && S.customerLng != null && !isNaN(Number(S.customerLat)) && !isNaN(Number(S.customerLng));
+  }
+
   window.loadAvailableSlots = async function (dateStr) {
+    const seq = ++slotsReqSeq;
     S.bkDate = dateStr || todayIso();
     try {
       const qs = new URLSearchParams({ date: S.bkDate });
@@ -580,17 +741,24 @@
       if (x) qs.set('cat', x.c);
       if (S.preferredWorker?.id) qs.set('provider_id', String(S.preferredWorker.id));
       const res = await api('GET', '/bookings/available-slots?' + qs.toString());
+      if (seq !== slotsReqSeq) return;
       S.bkSlots = res.slots || [];
       const firstAvail = S.bkSlots.find((s) => s.available);
       if (!S.bkSelectedTime || !S.bkSlots.some((s) => s.label === S.bkSelectedTime && s.available)) {
         S.bkSelectedTime = firstAvail ? firstAvail.label : '';
       }
       if (S.scr === 'book') render();
-    } catch (e) {}
+    } catch (e) {
+      if (seq !== slotsReqSeq) return;
+      console.warn('Slot loading failed:', e);
+    }
   };
 
   let bookingMapInstance = null;
   let bookingMapMarker = null;
+  let bookingMapEl = null;
+  let bookingMapLastLat = null;
+  let bookingMapLastLng = null;
 
   window.locateAddressOnMap = async function () {
     const query = (S.ad || '').trim();
@@ -622,57 +790,84 @@
     }
   };
 
+  function updateBookingPinLabel() {
+    const lbl = $('bk-coord-label');
+    if (lbl && hasCoords()) {
+      lbl.textContent = `${t('cust.pinned_coords')}: ${Number(S.customerLat).toFixed(4)}, ${Number(S.customerLng).toFixed(4)}`;
+    }
+  }
+
+  function bindBookingMapMarker(map, pLat, pLng) {
+    if (bookingMapMarker) {
+      bookingMapMarker.setLatLng([pLat, pLng]);
+    } else {
+      bookingMapMarker = window.L.marker([pLat, pLng], { draggable: true }).addTo(map);
+      bookingMapMarker.on('dragend', () => {
+        const pos = bookingMapMarker.getLatLng();
+        S.customerLat = Number(pos.lat.toFixed(6));
+        S.customerLng = Number(pos.lng.toFixed(6));
+        bookingMapLastLat = S.customerLat;
+        bookingMapLastLng = S.customerLng;
+        S.bkMapConfirmed = true;
+        updateBookingPinLabel();
+      });
+    }
+    S.customerLat = Number(Number(pLat).toFixed(6));
+    S.customerLng = Number(Number(pLng).toFixed(6));
+    bookingMapLastLat = S.customerLat;
+    bookingMapLastLng = S.customerLng;
+    S.bkMapConfirmed = true;
+    updateBookingPinLabel();
+  }
+
   function initBookingMapPicker() {
-    const el = $('booking-map-picker');
-    if (!el || !window.L) return;
-    if (bookingMapInstance) {
-      try { bookingMapInstance.remove(); } catch (e) {}
-      bookingMapInstance = null;
-      bookingMapMarker = null;
+    const host = $('booking-map-picker');
+    if (!host || !window.L) return;
+
+    // Reuse existing Leaflet map DOM node across re-renders to avoid flickering/reloading tiles
+    if (bookingMapInstance && bookingMapEl) {
+      if (host !== bookingMapEl && host.parentNode) {
+        host.parentNode.replaceChild(bookingMapEl, host);
+      }
+      if (hasCoords()) {
+        const latNum = Number(S.customerLat);
+        const lngNum = Number(S.customerLng);
+        if (latNum !== bookingMapLastLat || lngNum !== bookingMapLastLng) {
+          bindBookingMapMarker(bookingMapInstance, latNum, lngNum);
+          bookingMapInstance.setView([latNum, lngNum], Math.max(bookingMapInstance.getZoom() || 13, 15));
+        }
+      }
+      setTimeout(() => {
+        try { bookingMapInstance && bookingMapInstance.invalidateSize(); } catch (e) {}
+      }, 20);
+      return;
     }
 
-    const lat = S.customerLat || 23.7957;
-    const lng = S.customerLng || 86.4304;
-    const map = window.L.map(el).setView([lat, lng], S.customerLat ? 15 : 13);
+    const lat = hasCoords() ? Number(S.customerLat) : 23.7957;
+    const lng = hasCoords() ? Number(S.customerLng) : 86.4304;
+    bookingMapEl = host;
+    const map = window.L.map(host).setView([lat, lng], hasCoords() ? 15 : 13);
     bookingMapInstance = map;
     window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap',
       maxZoom: 19
     }).addTo(map);
 
-    const placePin = (pLat, pLng) => {
-      if (bookingMapMarker) {
-        bookingMapMarker.setLatLng([pLat, pLng]);
-      } else {
-        bookingMapMarker = window.L.marker([pLat, pLng], { draggable: true }).addTo(map);
-        bookingMapMarker.on('dragend', () => {
-          const pos = bookingMapMarker.getLatLng();
-          S.customerLat = Number(pos.lat.toFixed(6));
-          S.customerLng = Number(pos.lng.toFixed(6));
-          S.bkMapConfirmed = true;
-          const lbl = $('bk-coord-label');
-          if (lbl) lbl.textContent = `Pinned: ${S.customerLat.toFixed(4)}, ${S.customerLng.toFixed(4)}`;
-        });
-      }
-      S.customerLat = Number(pLat.toFixed(6));
-      S.customerLng = Number(pLng.toFixed(6));
-      S.bkMapConfirmed = true;
-      const lbl = $('bk-coord-label');
-      if (lbl) lbl.textContent = `Pinned: ${S.customerLat.toFixed(4)}, ${S.customerLng.toFixed(4)}`;
-    };
-
-    if (S.customerLat && S.customerLng) {
-      placePin(S.customerLat, S.customerLng);
+    if (hasCoords()) {
+      bindBookingMapMarker(map, S.customerLat, S.customerLng);
     }
 
     map.on('click', (e) => {
-      placePin(e.latlng.lat, e.latlng.lng);
+      bindBookingMapMarker(map, e.latlng.lat, e.latlng.lng);
       toast('Service location pin updated on map');
     });
   }
 
   window.book = function () {
     const x = SV[S.sv] || SV[0];
+    if (!x) {
+      return `<button class="back" onclick="go('svcs')">${ic('arrowLeft', 16)} Services</button>${emptyBox('search', 'Service unavailable', 'Please select a service first.')}`;
+    }
     const isTutor = x.c === 'Home Tutor';
     const matchingAmc = (S.myAmcSubs || []).find((s) => s.status === 'active' && s.category === x.c && Number(s.visits_remaining) > 0);
     const useAmc = Boolean(S.selectedAmcSubId && matchingAmc && S.selectedAmcSubId === matchingAmc.id);
@@ -680,8 +875,11 @@
     const discount = useAmc ? x.p : (S.appliedCoupon ? S.appliedCoupon.discount_amount : 0);
     const estimatedTotal = Math.max(0, x.p + emergencyFee - discount);
     const avail = S.emergencyAvail;
+    const emergencyBlocked = Boolean(S.emergency && avail && !avail.available);
     const curDate = S.bkDate || todayIso();
     const slots = S.bkSlots && S.bkSlots.length ? S.bkSlots : (isTutor ? TS : SL).map((l, idx) => ({ id: String(idx), label: l, available: true }));
+    lastRenderedSlots = slots;
+    const photoSrc = safeImgSrc(S.bookingPhoto);
 
     return `<button class="back" onclick="go('svcDetail')">${ic('arrowLeft', 16)} Service Details</button>
 
@@ -718,12 +916,12 @@
     ` : ''}
 
     ${matchingAmc ? `
-      <div class="card row" style="border-color:var(--pri);background:var(--pri-soft);margin:10px 0;cursor:pointer" onclick="S.selectedAmcSubId=${useAmc ? 'null' : matchingAmc.id};render()">
+      <div class="card row" role="checkbox" aria-checked="${useAmc ? 'true' : 'false'}" tabindex="0" style="border-color:var(--pri);background:var(--pri-soft);margin:10px 0;cursor:pointer" onclick="S.selectedAmcSubId=${useAmc ? 'null' : Number(matchingAmc.id)};render()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();S.selectedAmcSubId=${useAmc ? 'null' : Number(matchingAmc.id)};render()}">
         <div>
           <b style="color:var(--pri);display:flex;align-items:center;gap:6px">${ic('shieldCheck', 16)} Active AMC Plan: ${esc(matchingAmc.plan_name)}</b>
-          <div class="mut" style="font-size:12px">${matchingAmc.visits_remaining} free visit(s) remaining</div>
+          <div class="mut" style="font-size:12px">${esc(matchingAmc.visits_remaining)} free visit(s) remaining</div>
         </div>
-        <input type="checkbox" ${useAmc ? 'checked' : ''} style="width:auto;margin:0;pointer-events:none">
+        <input type="checkbox" ${useAmc ? 'checked' : ''} tabindex="-1" style="width:auto;margin:0;pointer-events:none">
       </div>
     ` : ''}
 
@@ -739,8 +937,8 @@
 
     <h2 style="display:flex;align-items:center;gap:7px">${ic('clock', 18)} ${t('cust.slots_select')}</h2>
     <div class="slot-grid">
-      ${slots.map((s) => `
-        <button class="slot-btn ${S.bkSelectedTime === s.label ? 'on' : ''}" ${!s.available ? 'disabled' : ''} onclick="S.bkSelectedTime='${esc(s.label)}';render()">
+      ${slots.map((s, idx) => `
+        <button class="slot-btn ${S.bkSelectedTime === s.label ? 'on' : ''}" ${!s.available ? 'disabled' : ''} onclick="selectSlotByIdx(${idx})">
           <span>${esc(s.label)}</span>
           ${!s.available ? `<small>${esc(s.reason || 'Unavailable')}</small>` : ''}
         </button>
@@ -750,9 +948,9 @@
     ${S.familyMembers && S.familyMembers.length ? `
       <h2>Kis ke liye book kar rahe hain?</h2>
       <div class="chips" style="margin-bottom:8px">
-        <button class="chip ${!S.selectedFamilyMember ? 'on' : ''}" onclick="S.selectedFamilyMember='';render()">${ic('user', 13)} Myself</button>
-        ${S.familyMembers.map((m) => `
-          <button class="chip ${S.selectedFamilyMember === m.member_name ? 'on' : ''}" onclick="S.selectedFamilyMember='${esc(m.member_name)}';render()">
+        <button class="chip ${!S.selectedFamilyMember ? 'on' : ''}" onclick="selectFamilyByIdx(-1)">${ic('user', 13)} Myself</button>
+        ${S.familyMembers.map((m, idx) => `
+          <button class="chip ${S.selectedFamilyMember === m.member_name ? 'on' : ''}" onclick="selectFamilyByIdx(${idx})">
             ${ic('users', 13)} ${esc(m.member_name)} (${esc(m.relation)})
           </button>
         `).join('')}
@@ -762,11 +960,11 @@
     <h2 style="display:flex;align-items:center;gap:7px">${ic('pin', 18)} ${t('cust.address_select')}</h2>
     ${S.addresses.length ? `
       <div class="chips" style="margin-bottom:8px">
-        ${S.addresses.map((a) => {
+        ${S.addresses.map((a, idx) => {
           const full = a.address_line + (a.landmark ? ', ' + a.landmark : '') + ', ' + a.city;
           const isSel = S.ad === full;
           const addrIcon = a.label === 'Home' ? 'home' : (a.label === 'Work' ? 'building' : 'pin');
-          return `<button class="chip ${isSel ? 'on' : ''}" onclick="selectAddress(${JSON.stringify(a).replace(/"/g, '&quot;')});S.scr='book';render()">
+          return `<button class="chip ${isSel ? 'on' : ''}" onclick="selectSavedAddressByIdx(${idx}, true)">
             ${ic(addrIcon, 13)} ${esc(a.label)}
           </button>`;
         }).join('')}
@@ -786,7 +984,7 @@
       <div id="booking-map-picker" class="live-map-box" style="height:185px"></div>
       <div class="row" style="margin-top:8px">
         <span id="bk-coord-label" class="mut" style="font-size:11.5px">
-          ${S.customerLat ? `${t('cust.pinned_coords')}: ${S.customerLat.toFixed(4)}, ${S.customerLng.toFixed(4)}` : t('cust.pin_help')}
+          ${hasCoords() ? `${t('cust.pinned_coords')}: ${Number(S.customerLat).toFixed(4)}, ${Number(S.customerLng).toFixed(4)}` : t('cust.pin_help')}
         </span>
         <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer">
           <input type="checkbox" style="width:auto;margin:0" ${S.bkMapConfirmed ? 'checked' : ''} onchange="S.bkMapConfirmed=this.checked">
@@ -799,8 +997,8 @@
     <textarea id="bk-desc" placeholder="Describe issue or instructions for technician (gate code, landmark, appliance model...)" rows="2" oninput="S.bookingIssue=this.value;S.bkInstructions=this.value">${esc(S.bkInstructions || S.bookingIssue)}</textarea>
 
     <div class="photo-upload-wrap">
-      ${S.bookingPhoto ? `
-        <img src="${S.bookingPhoto}" class="photo-preview-thumb" alt="Issue photo">
+      ${photoSrc ? `
+        <img src="${photoSrc}" class="photo-preview-thumb" alt="Issue photo">
         <button class="btn sm ghost" style="width:auto;padding:5px 12px;font-size:12px;color:var(--bad)" onclick="removePhoto()">${ic('trash', 14)} Photo Hatayein</button>
       ` : `
         <label for="bk-file" style="cursor:pointer;display:block">
@@ -844,12 +1042,21 @@
       <button class="chip ${S.pay === 'razorpay' ? 'on' : ''}" onclick="S.pay='razorpay';render()">${ic('creditCard', 14)} ${t('cust.pay_online')}</button>
     </div>
 
-    <button class="btn acc" style="margin-top:16px" onclick="doBook()">
-      ${ic('checkCircle', 17)} ${isTutor ? 'Confirm Free Demo' : `${t('cust.confirm_booking')} (${inr(estimatedTotal)})`}
+    <button class="btn acc" style="margin-top:16px" ${emergencyBlocked ? 'disabled' : ''} onclick="doBook()">
+      ${ic('checkCircle', 17)} ${emergencyBlocked ? 'No Emergency Tech Online' : (isTutor ? 'Confirm Free Demo' : `${t('cust.confirm_booking')} (${inr(estimatedTotal)})`)}
     </button>`;
   };
 
   window.doBook = function () {
+    const x = SV[S.sv] || SV[0];
+    if (!x) {
+      toast('Service not available');
+      return;
+    }
+    if (S.emergency && S.emergencyAvail && !S.emergencyAvail.available) {
+      toast('Emergency technician abhi online nahi hai. Normal slot chunein ya Emergency off karein.');
+      return;
+    }
     if (!S.ad.trim()) {
       toast(t('val.address'));
       return;
@@ -862,15 +1069,15 @@
       }
       return;
     }
-    if (!S.bkSelectedTime && !(SL[S.slot])) {
+    const slotList = x.c === 'Home Tutor' ? TS : SL;
+    if (!S.bkSelectedTime && !slotList[S.slot]) {
       toast(t('val.slot'));
       return;
     }
-    const x = SV[S.sv] || SV[0];
     const dIso = S.bkDate || todayIso();
-    const tLabel = S.bkSelectedTime || (x.c === 'Home Tutor' ? TS : SL)[S.slot];
+    const tLabel = S.bkSelectedTime || slotList[S.slot];
     const slotText = `${formatDateNice(dIso)} · ${tLabel}`;
-    const issueDesc = ($('bk-desc')?.value || S.bookingIssue || '').trim();
+    const issueDesc = ($('bk-desc')?.value || S.bkInstructions || S.bookingIssue || '').trim();
     const couponCode = S.appliedCoupon ? S.appliedCoupon.code : null;
 
     act(async () => {
@@ -893,9 +1100,20 @@
         amc_subscription_id: S.selectedAmcSubId || null,
         preferred_worker_id: S.preferredWorker?.id || null
       });
+      if (!res || !res.booking) {
+        throw new Error('Booking confirmation missing from server');
+      }
       S.selectedAmcSubId = null;
       S.selectedFamilyMember = '';
       S.preferredWorker = null;
+      S.bookingPhoto = '';
+      S.bookingIssue = '';
+      S.bkInstructions = '';
+      S.appliedCoupon = null;
+      S.emergency = false;
+      S.emergencyAvail = null;
+      S.bkSelectedTime = '';
+      S.bkSlots = [];
       S.lastCreatedBooking = res.booking;
       await refresh();
       S.scr = 'bkConfirm';
@@ -912,7 +1130,7 @@
         ${ic('checkCircle', 42)}
       </div>
       <span class="badge ok">Booking Confirmed</span>
-      <h2 style="font-size:24px;margin:10px 0 4px">Booking #${b.id} Confirmed!</h2>
+      <h2 style="font-size:24px;margin:10px 0 4px">Booking #${esc(b.id)} Confirmed!</h2>
       <div class="mut" style="font-size:13.5px">${esc(b.service)} · ${esc(b.slot)}</div>
 
       <div class="otp" style="margin:18px auto;max-width:260px">${esc(b.start_code)}</div>
@@ -942,8 +1160,8 @@
 
   window.bk = function () {
     const tab = S.bkTab || 'active';
-    const activeList = S.B.filter((b) => !['completed', 'closed', 'cancelled'].includes(b.status) || (!b.paid && b.status !== 'cancelled'));
-    const historyList = S.B.filter((b) => (['completed', 'closed'].includes(b.status) && b.paid) || b.status === 'cancelled');
+    const activeList = (S.B || []).filter(isActiveBooking);
+    const historyList = (S.B || []).filter((b) => !isActiveBooking(b));
     const payments = S.paymentsHistory || [];
 
     return `<div style="margin-top:16px">
@@ -955,7 +1173,7 @@
       <div class="seg-tabs">
         <button class="seg-tab ${tab === 'active' ? 'on' : ''}" onclick="S.bkTab='active';render()">${t('cust.tab_active')} (${activeList.length})</button>
         <button class="seg-tab ${tab === 'history' ? 'on' : ''}" onclick="S.bkTab='history';render()">${t('cust.tab_history')} (${historyList.length})</button>
-        <button class="seg-tab ${tab === 'payments' ? 'on' : ''}" onclick="S.bkTab='payments';refresh().then(render)">${t('cust.tab_payments')} (${payments.length})</button>
+        <button class="seg-tab ${tab === 'payments' ? 'on' : ''}" onclick="S.bkTab='payments';refresh().then(render).catch((e)=>toast(e.message||'Payments refresh nahi hue'))">${t('cust.tab_payments')} (${payments.length})</button>
       </div>
 
       ${tab === 'active' ? (activeList.length ? activeList.map(bkc).join('') : emptyBox('list', t('cust.empty_bookings'), t('cust.empty_bookings_desc'), `<button class="btn acc" onclick="go('svcs')">${t('nav.services')}</button>`)) : ''}
@@ -965,15 +1183,15 @@
   };
 
   function renderPaymentHistory(payments) {
-    const wTx = S.walletTxHistory && S.walletTxHistory.length ? S.walletTxHistory : (S.tx || []).map((t) => ({ label: t[0], amount: t[1] }));
+    const wTx = S.walletTxHistory && S.walletTxHistory.length ? S.walletTxHistory : (S.tx || []).map((tx) => ({ label: tx[0], amount: tx[1] }));
     return `
       <h2 style="margin-top:8px">Booking Payments (${payments.length})</h2>
       ${payments.length ? payments.map((p) => `
         <div class="card">
           <div class="row">
             <div>
-              <b>#${p.booking_id} ${esc(p.service_name)}</b>
-              <div class="mut" style="font-size:12px">${esc(p.category)} · ${String(p.payment_method || '').toUpperCase()}</div>
+              <b>#${esc(p.booking_id)} ${esc(p.service_name)}</b>
+              <div class="mut" style="font-size:12px">${esc(p.category)} · ${esc(String(p.payment_method || '').toUpperCase())}</div>
             </div>
             <div style="text-align:right">
               <b style="font-size:16px;color:var(--pri)">${inr(p.amount)}</b><br>
@@ -982,19 +1200,19 @@
           </div>
           ${p.gateway_payment_id ? `<div class="mut" style="font-size:11px;margin-top:6px">Razorpay Ref: ${esc(p.gateway_payment_id)}</div>` : ''}
           ${['completed', 'closed'].includes(p.booking_status) ? `
-            <button class="btn sm ghost" style="margin-top:8px" onclick="openInvoiceModal(${p.booking_id})">${ic('fileText', 14)} View Tax Invoice</button>
+            <button class="btn sm ghost" style="margin-top:8px" onclick="openInvoiceModal(${Number(p.booking_id) || 0})">${ic('fileText', 14)} View Tax Invoice</button>
           ` : ''}
         </div>
       `).join('') : emptyBox('creditCard', 'No booking payments yet', 'Completed bookings ke payments aur receipts yahan dikhenge.')}
 
       <h2 style="margin-top:18px">Wallet Ledger (${wTx.length})</h2>
-      ${wTx.length ? wTx.map((t) => `
+      ${wTx.length ? wTx.map((tx) => `
         <div class="card row" style="margin-bottom:8px">
           <div>
-            <b>${esc(t.label)}</b>
-            ${t.created_at ? `<div class="mut" style="font-size:11px">${new Date(t.created_at).toLocaleDateString('en-IN')}</div>` : ''}
+            <b>${esc(tx.label)}</b>
+            ${formatDateSafe(tx.created_at, { day: '2-digit', month: 'short', year: 'numeric' }) ? `<div class="mut" style="font-size:11px">${esc(formatDateSafe(tx.created_at, { day: '2-digit', month: 'short', year: 'numeric' }))}</div>` : ''}
           </div>
-          <b style="color:${t.amount < 0 ? 'var(--bad)' : 'var(--ok)'}">${t.amount < 0 ? '-' : '+'}${inr(Math.abs(t.amount))}</b>
+          <b style="color:${tx.amount < 0 ? 'var(--bad)' : 'var(--ok)'}">${tx.amount < 0 ? '-' : '+'}${inr(Math.abs(tx.amount))}</b>
         </div>
       `).join('') : '<div class="card mut">No wallet transactions yet.</div>'}
     `;
@@ -1003,6 +1221,12 @@
   /* ========================================================
      DEDICATED NOTIFICATIONS SCREEN
      ======================================================== */
+  window.openNotifBooking = function (bookingId) {
+    const b = (S.B || []).find((x) => String(x.id) === String(bookingId));
+    S.bkTab = b && !isActiveBooking(b) ? 'history' : 'active';
+    go('bk');
+  };
+
   window.notif = function () {
     const list = S.notifications || [];
     return `<div style="margin-top:16px">
@@ -1014,10 +1238,10 @@
         ${list.length ? `<button class="btn sm ghost" onclick="markAllNotificationsRead()">${ic('check', 14)} ${t('cust.mark_all_read')}</button>` : ''}
       </div>
       ${list.length ? list.map((n) => `
-        <div class="card" style="margin-bottom:10px;background:${n.is_read ? 'var(--card)' : 'var(--pri-soft)'};border-color:${n.is_read ? 'var(--bd)' : 'var(--pri)'};cursor:${n.booking_id ? 'pointer' : 'default'}" ${n.booking_id ? `onclick="S.bkTab='active';go('bk')"` : ''}>
+        <div class="card" style="margin-bottom:10px;background:${n.is_read ? 'var(--card)' : 'var(--pri-soft)'};border-color:${n.is_read ? 'var(--bd)' : 'var(--pri)'};cursor:${n.booking_id ? 'pointer' : 'default'}" ${n.booking_id ? `onclick="openNotifBooking(${Number(n.booking_id) || 0})"` : ''}>
           <div class="row">
             <b style="font-size:14px;display:flex;align-items:center;gap:6px">${ic('bell', 15)} ${esc(n.title)}</b>
-            <span class="mut" style="font-size:11px">${new Date(n.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+            <span class="mut" style="font-size:11px">${esc(formatDateSafe(n.created_at, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }))}</span>
           </div>
           <div class="mut" style="font-size:13px;margin-top:5px">${esc(n.body)}</div>
         </div>
@@ -1034,6 +1258,10 @@
     const language = $('pf-lang')?.value || 'en';
     if (name.length < 2) {
       toast('Name must be at least 2 characters');
+      return;
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast('Please enter a valid email address');
       return;
     }
     act(async () => {
@@ -1054,6 +1282,10 @@
     const cur = $('pf-cur-pw')?.value || '';
     const next = $('pf-new-pw')?.value || '';
     const conf = $('pf-conf-pw')?.value || '';
+    if (S.user?.has_password && !cur) {
+      toast('Please enter your current password');
+      return;
+    }
     if (next.length < 8) {
       toast('New password must be at least 8 characters');
       return;
@@ -1064,7 +1296,7 @@
     }
     act(async () => {
       const res = await api('PUT', '/me/password', { current_password: cur || undefined, new_password: next });
-      S.user.has_password = true;
+      if (S.user) S.user.has_password = true;
       render();
       toast(res.message || 'Password updated');
     });
@@ -1102,7 +1334,7 @@
           <label style="font-size:12.5px;font-weight:700">Email Address (Optional)</label>
           <input id="pf-email" type="email" placeholder="you@example.com" value="${esc(u.email || '')}" style="margin:4px 0 10px">
           <label style="font-size:12.5px;font-weight:700">${t('cust.lang_settings')}</label>
-          <select id="pf-lang" style="margin:4px 0 14px" onchange="setLang(this.value)">
+          <select id="pf-lang" style="margin:4px 0 14px">
             <option value="en" ${(u.language || 'en') === 'en' ? 'selected' : ''}>English</option>
             <option value="hi" ${u.language === 'hi' ? 'selected' : ''}>Hindi (हिन्दी)</option>
             <option value="hinglish" ${u.language === 'hinglish' ? 'selected' : ''}>Hinglish</option>
@@ -1161,7 +1393,7 @@
           <h2 style="margin:0">Saved Addresses</h2>
           <button class="btn sm" style="width:auto;padding:7px 14px;font-size:12px" onclick="openAddAddressModal()">${ic('plus', 14)} Add New</button>
         </div>
-        ${S.addresses.length ? S.addresses.map((a) => {
+        ${S.addresses.length ? S.addresses.map((a, idx) => {
           const full = a.address_line + (a.landmark ? ', ' + a.landmark : '') + ', ' + a.city;
           const addrIcon = a.label === 'Home' ? 'home' : (a.label === 'Work' ? 'building' : 'pin');
           return `<div class="addr-item ${S.ad === full ? 'selected' : ''}">
@@ -1171,21 +1403,23 @@
               <div class="mut" style="font-size:11px">${esc(a.landmark || '')} ${esc(a.city)} - ${esc(a.pincode)}</div>
             </div>
             <div style="display:flex;gap:6px">
-              <button class="btn sm ghost" style="width:auto;padding:4px 10px;font-size:11px" onclick="selectAddress(${JSON.stringify(a).replace(/"/g, '&quot;')})">Use</button>
-              <button class="btn sm ghost" style="width:auto;padding:4px 8px;font-size:11px;color:var(--bad)" onclick="deleteAddress(${a.id})" title="Delete address">${ic('trash', 14)}</button>
+              <button class="btn sm ghost" style="width:auto;padding:4px 10px;font-size:11px" onclick="selectSavedAddressByIdx(${idx}, false)">Use</button>
+              <button class="btn sm ghost" style="width:auto;padding:4px 8px;font-size:11px;color:var(--bad)" onclick="deleteAddress(${Number(a.id) || 0})" title="Delete address">${ic('trash', 14)}</button>
             </div>
           </div>`;
         }).join('') : emptyBox('pin', 'Koi saved address nahi', '"+ Add New" par tap karke address save karein.')}
 
+        ${u.id ? `
         <h2 style="margin-top:18px">Refer & Earn</h2>
         <div class="card row">
           <div>
             <div>Aapka Referral Code:</div>
-            <b style="font-size:18px;color:var(--pri)">FIX${String(u.id || 1).padStart(4, '0')}</b>
+            <b style="font-size:18px;color:var(--pri)">FIX${esc(String(u.id).padStart(4, '0'))}</b>
             <div class="mut" style="font-size:12px">Dost ko pehli booking par ₹50 cashback, aur aapko bhi ₹50.</div>
           </div>
-          <button class="btn sm" style="width:auto;padding:8px 14px" onclick="copyCoupon('FIX${String(u.id || 1).padStart(4, '0')}')">${ic('share', 14)} Share</button>
+          <button class="btn sm" style="width:auto;padding:8px 14px" onclick="copyMyReferralCode()">${ic('share', 14)} Share</button>
         </div>
+        ` : ''}
       ` : ''}
 
       ${tab === 'support' ? `
@@ -1207,8 +1441,8 @@
         ${(S.myComplaints || []).length ? (S.myComplaints || []).map((c) => `
           <div class="card">
             <div class="row">
-              <b>Ticket #${c.id}: ${esc(c.category)}</b>
-              <span class="adm-badge ${c.status}">${esc(c.status)}</span>
+              <b>Ticket #${esc(c.id)}: ${esc(c.category)}</b>
+              <span class="adm-badge ${esc(c.status)}">${esc(c.status)}</span>
             </div>
             ${c.service_name ? `<div class="mut" style="font-size:12px;margin-top:3px">Booking #${c.booking_id}: ${esc(c.service_name)}</div>` : ''}
             <div style="font-size:13px;margin-top:6px">"${esc(c.description)}"</div>
