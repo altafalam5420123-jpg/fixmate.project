@@ -187,7 +187,8 @@ function createApp(db = openDb()) {
 
   const auth = (...roles) => async (req, res, next) => {
     try {
-      const token = (req.headers.authorization || '').replace(/^Bearer /, '') || (req.query && typeof req.query.token === 'string' ? req.query.token : '');
+      const authHeader = String(req.headers.authorization || '');
+      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
       const p = jwt.verify(token, secret);
       const u = await db.queryOne('SELECT * FROM users WHERE id = $1', [p.id]);
       if (!u) return bad(401, 'Login karo');
@@ -203,7 +204,8 @@ function createApp(db = openDb()) {
 
   const authOptional = async (req, res, next) => {
     try {
-      const token = (req.headers.authorization || '').replace(/^Bearer /, '') || (req.query && typeof req.query.token === 'string' ? req.query.token : '');
+      const authHeader = String(req.headers.authorization || '');
+      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
       if (!token) return next();
       const p = jwt.verify(token, secret);
       const u = await db.queryOne('SELECT * FROM users WHERE id = $1', [p.id]);

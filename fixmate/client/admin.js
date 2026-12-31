@@ -19,11 +19,30 @@
     return `<span class="badge warn">${ic('clock', 12)} Pending</span>`;
   }
 
-  window.downloadAdminCsv = function (type) {
+  window.downloadAdminCsv = async function (type) {
     if (!S.token) return toast('Pehle login karein');
-    const url = `${getApiBase()}/api/admin/export/${encodeURIComponent(type)}?token=${encodeURIComponent(S.token)}`;
-    window.open(url, '_blank');
+    const url = `${getApiBase()}/api/admin/export/${encodeURIComponent(type)}`;
     toast(`${type} CSV export download shuru hua`);
+    try {
+      const resp = await fetch(url, {
+        headers: { Authorization: `Bearer ${S.token}` }
+      });
+      if (!resp.ok) {
+        toast('CSV export fail hua');
+        return;
+      }
+      const blob = await resp.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = `fixmate-${type}-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch (err) {
+      toast(err.message || 'CSV export fail hua');
+    }
   };
 
   window.refreshAdminData = async function () {
@@ -796,7 +815,7 @@
           </div>
           <div class="mut" style="margin-bottom:10px">Document Type: <b>${esc(w.verification_doc_type || 'ID')}</b></div>
           ${String(w.id_document_url || '').startsWith('data:image')
-            ? `<img src="${w.id_document_url}" style="width:100%;max-height:360px;object-fit:contain;border-radius:12px;border:1px solid var(--bd)" alt="KYC Document">`
+            ? `<img src="${safeImgSrc(w.id_document_url)}" style="width:100%;max-height:360px;object-fit:contain;border-radius:12px;border:1px solid var(--bd)" alt="KYC Document">`
             : `<div class="card" style="word-break:break-all">${esc(w.id_document_url || '')}</div>`}
         </div>
       </div>`;

@@ -176,6 +176,14 @@ let S = {
 };
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safeImgSrc = (url) => {
+  const s = String(url == null ? '' : url).trim();
+  if (!s) return '';
+  if (s.startsWith('data:image/') || s.startsWith('https://') || s.startsWith('http://') || s.startsWith('/')) {
+    return esc(s);
+  }
+  return '';
+};
 const inr = (n) => '₹' + Math.round(n || 0).toLocaleString('en-IN');
 const $ = (i) => document.getElementById(i);
 
@@ -851,7 +859,7 @@ function book() {
   <!-- Photo / Video Attachment -->
   <div class="photo-upload-wrap">
     ${S.bookingPhoto ? `
-      <img src="${S.bookingPhoto}" class="photo-preview-thumb" alt="Issue photo">
+      <img src="${safeImgSrc(S.bookingPhoto)}" class="photo-preview-thumb" alt="Issue photo">
       <button class="btn sm ghost" style="width:auto;padding:5px 12px;font-size:12px;color:var(--bad)" onclick="removePhoto()">${ic('trash', 14)} Photo Hatayein</button>
     ` : `
       <label for="bk-file" style="cursor:pointer;display:block">
@@ -1238,7 +1246,7 @@ function pf() {
     <button class="btn sm" style="width:auto;padding:7px 14px;font-size:12px" onclick="openAddAddressModal()">${ic('plus', 14)} Add New</button>
   </div>
 
-  ${S.addresses.length ? S.addresses.map((a) => {
+  ${S.addresses.length ? S.addresses.map((a, idx) => {
     const full = a.address_line + (a.landmark ? ', ' + a.landmark : '') + ', ' + a.city;
     const addrIcon = a.label === 'Home' ? 'home' : (a.label === 'Work' ? 'building' : 'pin');
     return `<div class="addr-item ${S.ad === full ? 'selected' : ''}">
@@ -1248,8 +1256,8 @@ function pf() {
         <div class="mut" style="font-size:11px">${esc(a.landmark || '')} ${esc(a.city)} - ${esc(a.pincode)}</div>
       </div>
       <div style="display:flex;gap:6px">
-        <button class="btn sm ghost" style="width:auto;padding:4px 10px;font-size:11px" onclick="selectAddress(${JSON.stringify(a).replace(/"/g, '&quot;')})">Use</button>
-        <button class="btn sm ghost" style="width:auto;padding:4px 8px;font-size:11px;color:var(--bad)" onclick="deleteAddress(${a.id})" title="Delete address">${ic('trash', 14)}</button>
+        <button class="btn sm ghost" style="width:auto;padding:4px 10px;font-size:11px" onclick="selectAddressByIdx(${idx})">Use</button>
+        <button class="btn sm ghost" style="width:auto;padding:4px 8px;font-size:11px;color:var(--bad)" onclick="deleteAddress(${Number(a.id) || 0})" title="Delete address">${ic('trash', 14)}</button>
       </div>
     </div>`;
   }).join('') : emptyBox('pin', 'Koi saved address nahi hai', '"+ Add New" par tap karke apna address save karein.')}
@@ -1376,7 +1384,7 @@ function wreqCard(b) {
     </div>
     ${b.is_emergency ? `<div class="badge bad" style="margin-bottom:8px">${ic('alertTriangle', 12)} Urgent Emergency Booking</div>` : ''}
     ${b.issue_desc ? `<div class="card" style="background:var(--soft);border:none;padding:8px 10px;margin-bottom:8px;font-size:12.5px"><b>Dikkat:</b> ${esc(b.issue_desc)}</div>` : ''}
-    ${b.photo_url ? `<img src="${b.photo_url}" class="photo-preview-thumb" style="max-height:100px;margin-bottom:8px" alt="Customer issue photo">` : ''}
+    ${b.photo_url ? `<img src="${safeImgSrc(b.photo_url)}" class="photo-preview-thumb" style="max-height:100px;margin-bottom:8px" alt="Customer issue photo">` : ''}
     <div class="row" style="margin-top:8px">
       <button class="btn sm acc" style="flex:2" onclick="post(${b.id},'accept',null,'Job accept kiya!')">${ic('checkCircle', 15)} Accept Job</button>
       <button class="btn sm ghost" style="flex:1" onclick="toast('Job pass kar diya')">Pass</button>
@@ -1709,6 +1717,11 @@ function closeModal() {
   render();
 }
 
+function selectAddressByIdx(idx) {
+  const addr = (S.addresses || [])[idx];
+  if (addr) selectAddress(addr);
+}
+
 function selectAddress(addr) {
   const full = addr.address_line + (addr.landmark ? ', ' + addr.landmark : '') + ', ' + addr.city;
   S.ad = full;
@@ -1803,11 +1816,11 @@ function renderModal() {
           <h3>${ic('pin', 18)} Service Address Chunein</h3>
           <button class="modal-close" onclick="closeModal()" aria-label="Close">${ic('x', 18)}</button>
         </div>
-        ${S.addresses.length ? S.addresses.map((a) => {
+        ${S.addresses.length ? S.addresses.map((a, idx) => {
           const full = a.address_line + (a.landmark ? ', ' + a.landmark : '') + ', ' + a.city;
           const isSel = S.ad === full;
           const addrIcon = a.label === 'Home' ? 'home' : (a.label === 'Work' ? 'building' : 'pin');
-          return `<div class="addr-item ${isSel ? 'selected' : ''}" onclick="selectAddress(${JSON.stringify(a).replace(/"/g, '&quot;')})">
+          return `<div class="addr-item ${isSel ? 'selected' : ''}" onclick="selectAddressByIdx(${idx})">
             <div>
               <b style="font-size:14px;display:flex;align-items:center;gap:6px">${ic(addrIcon, 14)} ${esc(a.label)}</b>
               <div class="mut" style="font-size:13px">${esc(a.address_line)}</div>
@@ -2610,15 +2623,38 @@ async function openInvoiceModal(bookingId) {
   }
 }
 
-function downloadPdfInvoice(bookingId) {
+async function downloadPdfInvoice(bookingId) {
   const token = S.token;
   if (!token) {
     toast('Pehle login karein');
     return;
   }
   const baseUrl = getApiBase();
-  const url = `${baseUrl}/api/bookings/${bookingId}/invoice/html?token=${encodeURIComponent(token)}`;
-  window.open(url, '_blank');
+  const url = `${baseUrl}/api/bookings/${encodeURIComponent(bookingId)}/invoice/html`;
+  try {
+    const resp = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!resp.ok) {
+      toast('Invoice download nahi ho saka');
+      return;
+    }
+    const html = await resp.text();
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const blobUrl = URL.createObjectURL(blob);
+    const w = window.open(blobUrl, '_blank', 'noopener');
+    if (!w) {
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = `FixMate-Invoice-${bookingId}.html`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+  } catch (err) {
+    toast(err.message || 'Invoice fetch failed');
+  }
 }
 
 /* ========================================================
@@ -3340,6 +3376,19 @@ const KW = [
   [/padh|tuition|maths|science|class|english|coding/i, 12]
 ];
 
+function askAiAboutLastDiag() {
+  const q = S.lastDiagQuery || $('pb')?.value.trim() || '';
+  if (!window.FixMateAI) return;
+  window.FixMateAI.open('chat');
+  if (q) {
+    setTimeout(() => {
+      if (window.FixMateAI && typeof window.FixMateAI.sendSuggested === 'function') {
+        window.FixMateAI.sendSuggested(q);
+      }
+    }, 300);
+  }
+}
+
 async function diag() {
   const v = $('pb')?.value.trim();
   if (!v) {
@@ -3360,7 +3409,7 @@ async function diag() {
       dg.innerHTML = `<div class="card" style="margin:10px 0 0;border-color:var(--pri);background:var(--pri-soft)">
         <div class="row">
           <b style="color:var(--pri);display:flex;align-items:center;gap:5px">${ic('search', 14)} Category: ${esc(res.detected_category)}</b>
-          <span class="badge ok">${ic('star', 12, true)} ${top.rating || 4.8}</span>
+          <span class="badge ok">${ic('star', 12, true)} ${esc(top.rating || 4.8)}</span>
         </div>
         <div style="font-weight:700;font-size:14px;margin-top:4px">${esc(top.name)} — ${esc(top.base_price)}</div>
         ${res.follow_up_question ? `<div class="mut" style="font-size:12px;margin-top:4px">${esc(res.follow_up_question)}</div>` : ''}
@@ -3372,9 +3421,10 @@ async function diag() {
         ` : ''}
         <div class="row" style="margin-top:10px;gap:8px">
           ${idx >= 0 ? `<button class="btn sm acc" style="flex:1" onclick="pick(${idx})">Book Karein</button>` : ''}
-          <button class="btn sm ghost" style="flex:1" onclick="window.FixMateAI&&window.FixMateAI.open('chat');setTimeout(()=>window.FixMateAI.sendSuggested(${JSON.stringify(v).replace(/"/g, '&quot;')}),300)">${ic('sparkles', 14)} Ask AI Assistant</button>
+          <button class="btn sm ghost" style="flex:1" onclick="askAiAboutLastDiag()">${ic('sparkles', 14)} Ask AI Assistant</button>
         </div>
       </div>`;
+      S.lastDiagQuery = v;
       return;
     }
   } catch (e) {}

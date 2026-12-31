@@ -222,7 +222,7 @@
 
       ${b.is_emergency ? `<div class="badge bad" style="margin-bottom:8px">${ic('alertTriangle', 12)} Urgent Emergency Request</div>` : ''}
       ${(b.instructions || b.issue_desc) ? `<div class="card" style="background:var(--soft);border:none;padding:8px 10px;margin-bottom:8px;font-size:12.5px"><b>Customer Note:</b> ${esc(b.instructions || b.issue_desc)}</div>` : ''}
-      ${b.photo_url ? `<img src="${b.photo_url}" class="photo-preview-thumb" style="max-height:110px;margin-bottom:8px" alt="Issue photo">` : ''}
+      ${b.photo_url ? `<img src="${safeImgSrc(b.photo_url)}" class="photo-preview-thumb" style="max-height:110px;margin-bottom:8px" alt="Issue photo">` : ''}
 
       <div class="row" style="margin-top:10px;gap:8px">
         <button class="btn sm acc" style="flex:2" ${!approved ? 'disabled' : ''} onclick="post(${b.id},'accept',null,'Booking accepted!')">
@@ -614,7 +614,7 @@
           ${ic('camera', 15)} ${S.wkPendingDocData ? 'Document Image Ready' : 'Choose Document Photo'}
         </label>
         ${(S.wkPendingDocData || (u.id_document_url && u.id_document_url.startsWith('data:image'))) ? `
-          <img src="${S.wkPendingDocData || u.id_document_url}" class="photo-preview-thumb" style="max-height:140px;margin-bottom:10px" alt="Verification document preview">
+          <img src="${safeImgSrc(S.wkPendingDocData || u.id_document_url)}" class="photo-preview-thumb" style="max-height:140px;margin-bottom:10px" alt="Verification document preview">
         ` : ''}
 
         <input id="wk-doc-url" placeholder="Ya Document Reference / URL daalein (e.g. AADHAAR-XXXX-1234)" value="${esc(!u.id_document_url?.startsWith('data:') ? (u.id_document_url || '') : '')}" style="margin:4px 0 12px">
