@@ -20,6 +20,7 @@
     isWebRTCActive: false,
     realtimeBlocked: false,
     realtimeBlockedReason: '',
+    isSending: false,
     messages: loadLocalHistory(),
     pendingBooking: null,
     // Realtime WebRTC references
@@ -97,8 +98,8 @@
       const modeBadge = document.getElementById('ai-voice-mode-note');
       if (modeBadge) {
         modeBadge.textContent = AssistantState.realtimeBlocked
-          ? 'Browser Voice Active (OpenAI Realtime BLOCKED: API Key not configured)'
-          : 'OpenAI Realtime WebRTC + Smart Chat Ready';
+          ? 'Browser Voice Mode • Hindi / English / Hinglish'
+          : 'HD Voice + Smart Chat Ready';
       }
     } catch (e) {}
   }
@@ -327,13 +328,17 @@
     });
   }
 
-  function setupWaveform() {
+  function ensureWaveformRunning() {
     const canvas = document.getElementById('ai-waveform-canvas');
-    if (!canvas) return;
+    if (!canvas || AssistantState.animationFrameId) return;
     const ctx = canvas.getContext('2d');
 
     let phase = 0;
     function draw() {
+      if (!AssistantState.isOpen || AssistantState.mode !== 'voice') {
+        AssistantState.animationFrameId = null;
+        return;
+      }
       AssistantState.animationFrameId = requestAnimationFrame(draw);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -366,6 +371,19 @@
       }
     }
     draw();
+  }
+
+  function stopWaveform() {
+    if (AssistantState.animationFrameId) {
+      cancelAnimationFrame(AssistantState.animationFrameId);
+      AssistantState.animationFrameId = null;
+    }
+  }
+
+  function setupWaveform() {
+    if (AssistantState.isOpen && AssistantState.mode === 'voice') {
+      ensureWaveformRunning();
+    }
   }
 
   function setStatus(status, text) {
@@ -413,7 +431,7 @@
         });
       } catch (e) {}
     }
-    AssistantState.messages = [WELCOME_MSG];
+    AssistantState.messages = [{ ...WELCOME_MSG, time: new Date() }];
     AssistantState.pendingBooking = null;
     saveLocalHistory();
     renderMessages();
@@ -459,7 +477,7 @@
           <div class="ai-card success-booking">
             <div class="ai-card-badge">${icon('checkCircle', 13)} Booking Confirmed</div>
             <div class="ai-card-title">${escapeHtml(b.service)}</div>
-            <div class="ai-card-row"><span>Booking ID:</span> <b>#${b.id}</b></div>
+            <div class="ai-card-row"><span>Booking ID:</span> <b>#${escapeHtml(b.id)}</b></div>
             <div class="ai-card-row"><span>Slot:</span> <b>${escapeHtml(b.slot)}</b></div>
             <div class="ai-card-row"><span>Safety Code:</span> <b class="ai-code-pill">${escapeHtml(b.start_code)}</b></div>
             <div class="ai-card-row"><span>Warranty:</span> <b>30 Din Free Warranty</b></div>
@@ -474,7 +492,7 @@
           <div class="ai-card service-preview">
             <div class="ai-card-title">${escapeHtml(s.name)}</div>
             <div class="ai-card-row"><span>Base Fee:</span> <b>${escapeHtml(s.base_price)}</b></div>
-            <div class="ai-card-row"><span>Rating:</span> <b>${icon('star', 12, true)} ${s.rating} (Verified)</b></div>
+            <div class="ai-card-row"><span>Rating:</span> <b>${icon('star', 12, true)} ${escapeHtml(s.rating)} (Verified)</b></div>
             ${causes.length ? `<div class="ai-card-note"><b>Common Causes:</b> ${escapeHtml(causes.slice(0, 2).join('; '))}</div>` : ''}
             <div class="ai-card-actions">
               <button class="ai-btn-sm" onclick="window.FixMateAI.sendSuggested('Haan, ye booking confirm kar do')">Booking Confirm Karein</button>
@@ -486,7 +504,7 @@
         const b = c.result.bookings[0];
         return `
           <div class="ai-card">
-            <div class="ai-card-badge" style="color:var(--pri)">${icon('list', 13)} Booking #${b.booking_id}</div>
+            <div class="ai-card-badge" style="color:var(--pri)">${icon('list', 13)} Booking #${escapeHtml(b.booking_id)}</div>
             <div class="ai-card-title">${escapeHtml(b.service)}</div>
             <div class="ai-card-row"><span>Status:</span> <b>${escapeHtml(b.status_text)}</b></div>
             <div class="ai-card-row"><span>Technician:</span> <b>${escapeHtml(b.assigned_worker)}</b></div>
@@ -498,7 +516,7 @@
         return `
           <div class="ai-card success-booking">
             <div class="ai-card-badge">${icon('clock', 13)} Slot Rescheduled</div>
-            <div class="ai-card-row"><span>Booking #${c.result.booking_id}:</span> <b>${escapeHtml(c.result.new_slot)}</b></div>
+            <div class="ai-card-row"><span>Booking #${escapeHtml(c.result.booking_id)}:</span> <b>${escapeHtml(c.result.new_slot)}</b></div>
           </div>
         `;
       }
@@ -525,7 +543,7 @@
       if (c.tool === 'file_complaint' && c.result.ticket_created) {
         return `
           <div class="ai-card ticket-card">
-            <div class="ai-card-title">${icon('alert', 14)} Support Ticket #${c.result.ticket_id}</div>
+            <div class="ai-card-title">${icon('alert', 14)} Support Ticket #${escapeHtml(c.result.ticket_id)}</div>
             <div class="ai-card-row"><span>Category:</span> <b>${escapeHtml(c.result.category)}</b></div>
             <div class="ai-card-note">${escapeHtml(c.result.message)}</div>
           </div>
@@ -800,8 +818,11 @@
   }
 
   async function handleUserUtterance(text) {
-    if (!text || !text.trim()) return;
+    if (!text || !text.trim() || AssistantState.isSending) return;
     text = text.trim();
+    AssistantState.isSending = true;
+    const sendBtn = document.getElementById('ai-send-btn');
+    if (sendBtn) sendBtn.disabled = true;
 
     AssistantState.messages.push({ role: 'user', content: text, time: new Date() });
     saveLocalHistory();
@@ -823,7 +844,7 @@
           ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
-          messages: AssistantState.messages.map(m => ({ role: m.role, content: m.content })),
+          messages: AssistantState.messages.slice(-20).map(m => ({ role: m.role, content: m.content })),
           activeBookingState: AssistantState.pendingBooking || {},
           language: AssistantState.language
         }),
@@ -880,6 +901,9 @@
       }
     } finally {
       clearTimeout(fetchTimeout);
+      AssistantState.isSending = false;
+      const btn = document.getElementById('ai-send-btn');
+      if (btn) btn.disabled = false;
     }
   }
 
@@ -959,6 +983,7 @@
     const modeIcon = document.getElementById('ai-mode-icon');
 
     if (mode === 'chat') {
+      stopWaveform();
       interruptSpeech();
       stopListening();
       if (voiceView) voiceView.style.display = 'none';
@@ -969,6 +994,7 @@
       if (chatView) chatView.style.display = 'none';
       if (voiceView) voiceView.style.display = 'flex';
       if (modeIcon) modeIcon.innerHTML = icon('messageSquare', 16);
+      if (AssistantState.isOpen) ensureWaveformRunning();
       startListening();
     }
   }
@@ -987,7 +1013,7 @@
     handleUserUtterance(txt);
   }
 
-  function openAssistant(initialMode = 'voice') {
+  async function openAssistant(initialMode = 'voice') {
     initAssistantUI();
     AssistantState.isOpen = true;
     const backdrop = document.getElementById('ai-modal-backdrop');
@@ -996,13 +1022,19 @@
     if (backdrop) backdrop.classList.add('open');
     if (panel) panel.classList.add('open');
 
-    fetchAiStatus();
     syncHistoryFromServer();
+    if (initialMode === 'voice') {
+      await fetchAiStatus();
+      if (!AssistantState.isOpen) return;
+    } else {
+      fetchAiStatus();
+    }
     setMode(initialMode);
   }
 
   function closeAssistant() {
     AssistantState.isOpen = false;
+    stopWaveform();
     teardownWebRTC();
     interruptSpeech();
     stopListening();

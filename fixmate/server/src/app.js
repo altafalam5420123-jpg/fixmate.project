@@ -899,6 +899,42 @@ function createApp(db = openDb()) {
     ok(res, { categories: CATEGORIES, services: result.rows });
   }));
 
+  // ---------- Smart Service Finder & Emergency Availability (must precede /api/services/:id) ----------
+  app.post('/api/services/smart-find', h(async (req, res) => {
+    const query = (req.body && req.body.query) || '';
+    const result = await smartFindService({ query, db });
+    if (!result.success) return bad(400, result.error);
+    ok(res, result);
+  }));
+
+  app.get('/api/services/smart-find', h(async (req, res) => {
+    const query = req.query.q || req.query.query || '';
+    const result = await smartFindService({ query, db });
+    if (!result.success) return bad(400, result.error);
+    ok(res, result);
+  }));
+
+  app.get('/api/services/emergency-availability', h(async (req, res) => {
+    let cat = req.query.cat ? String(req.query.cat).trim() : null;
+    if (!cat && req.query.serviceId) {
+      const s = await db.queryOne('SELECT cat FROM services WHERE id = $1', [Number(req.query.serviceId)]);
+      if (s) cat = s.cat;
+    }
+    const row = cat
+      ? await db.queryOne("SELECT COUNT(*) AS c FROM users WHERE role = 'worker' AND online = 1 AND skill = $1", [cat])
+      : await db.queryOne("SELECT COUNT(*) AS c FROM users WHERE role = 'worker' AND online = 1");
+    const onlineCount = Number(row?.c || 0);
+    ok(res, {
+      category: cat || 'All',
+      available: onlineCount > 0,
+      online_technicians: onlineCount,
+      emergency_fee: EMERGENCY_FEE,
+      message: onlineCount > 0
+        ? `${onlineCount} verified technician(s) abhi online hain (₹${EMERGENCY_FEE} express priority fee)`
+        : `Abhi ${cat || 'is category'} mein koi live emergency technician online nahi hai`
+    });
+  }));
+
   app.get('/api/services/:id', h(async (req, res) => {
     const sId = Number(req.params.id);
     if (!Number.isInteger(sId) || sId <= 0) bad(400, 'Invalid service ID');
@@ -1056,21 +1092,6 @@ function createApp(db = openDb()) {
       reviews: reviewsRes.rows,
       services: svcRes.rows
     });
-  }));
-
-  // ---------- Smart Service Finder (Section 4) ----------
-  app.post('/api/services/smart-find', h(async (req, res) => {
-    const query = (req.body && req.body.query) || '';
-    const result = await smartFindService({ query, db });
-    if (!result.success) return bad(400, result.error);
-    ok(res, result);
-  }));
-
-  app.get('/api/services/smart-find', h(async (req, res) => {
-    const query = req.query.q || req.query.query || '';
-    const result = await smartFindService({ query, db });
-    if (!result.success) return bad(400, result.error);
-    ok(res, result);
   }));
 
   // ---------- Categories ----------
@@ -3662,28 +3683,7 @@ function createApp(db = openDb()) {
     });
   }));
 
-  // ---------- Phase 8: Emergency Availability, AMC Plans, Family Accounts, Reminders & Service Areas ----------
-  app.get('/api/services/emergency-availability', h(async (req, res) => {
-    let cat = req.query.cat ? String(req.query.cat).trim() : null;
-    if (!cat && req.query.serviceId) {
-      const s = await db.queryOne('SELECT cat FROM services WHERE id = $1', [Number(req.query.serviceId)]);
-      if (s) cat = s.cat;
-    }
-    const row = cat
-      ? await db.queryOne("SELECT COUNT(*) AS c FROM users WHERE role = 'worker' AND online = 1 AND skill = $1", [cat])
-      : await db.queryOne("SELECT COUNT(*) AS c FROM users WHERE role = 'worker' AND online = 1");
-    const onlineCount = Number(row?.c || 0);
-    ok(res, {
-      category: cat || 'All',
-      available: onlineCount > 0,
-      online_technicians: onlineCount,
-      emergency_fee: EMERGENCY_FEE,
-      message: onlineCount > 0
-        ? `${onlineCount} verified technician(s) abhi online hain (₹${EMERGENCY_FEE} express priority fee)`
-        : `Abhi ${cat || 'is category'} mein koi live emergency technician online nahi hai`
-    });
-  }));
-
+  // ---------- Phase 8: AMC Plans, Family Accounts, Reminders & Service Areas ----------
   app.get('/api/amc/plans', h(async (req, res) => {
     try {
       const plans = await db.query('SELECT * FROM amc_plans WHERE is_active = 1 ORDER BY price ASC');

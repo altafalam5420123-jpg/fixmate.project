@@ -154,8 +154,8 @@ test('Phase 1 API Extensions: Categories, Addresses, and Coupons', async () => {
       times_used INTEGER NOT NULL DEFAULT 0,
       is_active INTEGER NOT NULL DEFAULT 1
     );
-    INSERT INTO categories (name, slug, icon, description, sort_order) VALUES ('Electrician', 'electrician', 'zap', 'Electrician in Dhanbad', 1);
-    INSERT INTO coupons (code, title, discount_type, discount_value, min_order_amount, max_discount, is_active)
+    INSERT OR IGNORE INTO categories (name, slug, icon, description, sort_order) VALUES ('Electrician', 'electrician', 'zap', 'Electrician in Dhanbad', 1);
+    INSERT OR IGNORE INTO coupons (code, title, discount_type, discount_value, min_order_amount, max_discount, is_active)
       VALUES ('WELCOME50', 'New User 10% Off', 'percentage', 10, 149, 50, 1);
   `);
 
