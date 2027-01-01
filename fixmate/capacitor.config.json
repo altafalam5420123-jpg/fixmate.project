@@ -3,6 +3,7 @@
   "appName": "FixMate",
   "webDir": "client",
   "server": {
+    "url": "https://fixmate-server-hx4n.onrender.com",
     "androidScheme": "https"
   }
 }
